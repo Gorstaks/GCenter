@@ -53,5 +53,6 @@ Run build.ps1 on Windows with .NET Framework 4.8. UpdateSeed.ps1 and UpdateTags.
 
 TestLayout.ps1 checks WPF controls and version logic. TestManaged.ps1 uses authenticated GitHub CLI to check the live release matrix and tests package transactions, archive path handling and rollback with temporary files. TestPackages.ps1 verifies a live GIDE download and checksum mismatch rejection. Run each test in a fresh PowerShell 7 process. Windows CI additionally exercises desktop startup, tray hide and restore, the embedded hedgehog icon, temporary shortcut creation and removal, automatic update eligibility, and replacement of a running test copy.
 
+## Code signing policy
 
-
+Original project code is available under the [MIT license](LICENSE). Third-party components and artwork retain their own terms. See the [Code signing policy](SIGNING.md) for the proposed signing process, privacy information and removal instructions. No application has been submitted by this workflow. Existing downloads have not been signed through this workflow.
