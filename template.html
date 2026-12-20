@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GCenter | Gorstaks</title>
+<style>body{background:#10151d;color:#bbcadc;font:16px/1.5 Segoe UI,sans-serif;max-width:1080px;margin:5vh auto;padding:0 4vw}h1,article a:first-child{color:white;font-weight:650}b,a{color:#74e7c7}a{text-decoration:none}a:hover{text-decoration:underline}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}article{display:flex;flex-direction:column;background:#192733;padding:20px;border-radius:12px;overflow-wrap:anywhere}article[hidden]{display:none}p{flex:1}input,button{background:#243648;padding:12px;color:white;font:inherit;border:0;border-radius:6px}button{cursor:pointer}header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}input{width:min(60vw,320px)}article a:first-child{font-size:20px}</style>
+<header><h1><b>G</b>Center</h1><input type=search placeholder="Search projects" aria-label="Search projects"><button>Refresh</button></header>
+<p><a href="https://github.com/Gorstaks">Gorstaks</a> &nbsp; / &nbsp; <span role=status>GitHub snapshot</span></p><main>CATALOG_ROWS</main>
+<script>
+const el=s=>document.querySelector(s), q=el('input'), box=el('main');
+let state='Bundled snapshot';
+function filter(){
+ let n=0;
+ for(const card of box.children){
+ card.hidden=!card.firstElementChild.textContent.toLowerCase().includes(q.value.toLowerCase());
+ if(!card.hidden)n++;
+ }
+ el('span').textContent=n+' projects · '+state;
+}
+async function refresh(){
+ el('button').disabled=true;
+ try{
+ const next=document.createDocumentFragment();
+ for(let page=1;;page++){
+ const res=await fetch('https://api.github.com/users/Gorstaks/repos?per_page=100&page='+page,{signal:AbortSignal.timeout(15000)});
+ if(!res.ok)throw Error();
+ const rows=await res.json();
+ for(const r of rows){
+ if(!/^[a-z0-9_][a-z0-9_.-]*$/i.test(r.name))continue;
+ const card=document.createElement('article'),url='https://github.com/Gorstaks/'+r.name;
+ function add(tag,text,href){const e=document.createElement(tag);e.textContent=text;if(href)e.href=href;card.append(e)}
+ add('a',r.name,url);add('p',r.description||'');add('a','Releases and downloads ↗',url+'/releases');next.append(card);
+ }
+ if(rows.length<100)break;
+ }
+ if(!next.childElementCount)throw Error();box.replaceChildren(next);state='Live from GitHub';
+ }catch{state='Snapshot · GitHub unavailable'}
+ finally{filter();el('button').disabled=false}
+}
+q.oninput=filter;el('button').onclick=refresh;filter();refresh();
+</script></html>
