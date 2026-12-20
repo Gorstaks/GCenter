@@ -4,7 +4,7 @@
 
 ## Tray and automatic updates
 
-Close or minimize GCenter to keep it in the Windows notification area. Double-click the icon to reopen it. Right-click for **Check for updates now**, **Automatic updates**, **Last automatic check**, or **Exit**. Launch with the --tray argument to start with the window hidden. GCenter does not register itself to start at Windows sign-in.
+Close or minimize GCenter to keep it in the Windows notification area. Double-click the icon to reopen it. Right-click for **Check for updates now**, **Automatic updates**, **Last automatic check**, or **Exit**. Launch with the --tray argument to start with the window hidden. Right-click the hedgehog tray icon and check **Start with Windows** to open GCenter in the tray at sign-in. This creates a GCenter shortcut in your Windows Startup folder pointing to the current executable with --tray. Uncheck the option to remove it. Choose a stable location for the executable first.
 
 Automatic updates are opt-in per Windows user. Select **Auto updates** in the sidebar or **Automatic updates** on the tray menu. When enabled, GCenter checks when it starts and every six hours while running. The check uses public GitHub releases. Turning the option off cancels pending automatic work. An installer already running can finish. Results are saved in %LOCALAPPDATA%\GCenter\last-check.txt.
 
@@ -51,6 +51,7 @@ Only public Gorstaks repositories are listed. Catalog snapshots are available of
 
 Run build.ps1 on Windows with .NET Framework 4.8. UpdateSeed.ps1 and UpdateTags.ps1 refresh the bundled catalog and release inventory. Catalog.ps1 regenerates the HTML edition. Optional install.ps1 copies GCenter.exe to the current user's Programs directory.
 
-TestLayout.ps1 checks WPF controls and version logic. TestManaged.ps1 uses authenticated GitHub CLI to check the live release matrix and tests package transactions, archive path handling and rollback with temporary files. TestPackages.ps1 verifies a live GIDE download and checksum mismatch rejection. Run each test in a fresh PowerShell 7 process. Windows CI additionally exercises desktop startup, tray hide and restore, automatic update eligibility, and replacement of a running test copy.
+TestLayout.ps1 checks WPF controls and version logic. TestManaged.ps1 uses authenticated GitHub CLI to check the live release matrix and tests package transactions, archive path handling and rollback with temporary files. TestPackages.ps1 verifies a live GIDE download and checksum mismatch rejection. Run each test in a fresh PowerShell 7 process. Windows CI additionally exercises desktop startup, tray hide and restore, the embedded hedgehog icon, temporary shortcut creation and removal, automatic update eligibility, and replacement of a running test copy.
+
 
 

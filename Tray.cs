@@ -46,11 +46,48 @@ partial class Center {
  if(!hintShown){Notify("Still running. Right-click the tray icon for updates or Exit.");hintShown=true;}
  }
  static bool hintShown,exitWhenIdle;
+ static string StartupLink(){
+ return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup),"GCenter.lnk");
+ }
+ static bool ConfigureShortcut(string path,bool? enable){
+ string exe=System.Reflection.Assembly.GetExecutingAssembly().Location;
+ if(!File.Exists(path)&&enable!=true)return false;
+ dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));
+ dynamic link=shell.CreateShortcut(path);
+ try{
+ bool ours=string.Equals((string)link.TargetPath,exe,StringComparison.OrdinalIgnoreCase)&&link.Arguments=="--tray";
+ if(!enable.HasValue)return ours;
+ if(File.Exists(path)&&!ours)throw new IOException("A different GCenter shortcut already exists in your Startup folder.");
+ if(!enable.Value){if(ours)File.Delete(path);return false;}
+ link.TargetPath=exe;
+ link.Arguments="--tray";
+ link.WorkingDirectory=Path.GetDirectoryName(exe);
+ link.IconLocation=exe+",0";
+ link.Description="Start GCenter in the system tray";
+ link.Save();
+ return true;
+ }finally{
+ System.Runtime.InteropServices.Marshal.FinalReleaseComObject(link);
+ System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shell);
+ }
+ }
  static void InitTray(Application app){
  automatic=File.Exists(enabledFile);
  var menu=new Forms.ContextMenuStrip();
  menu.Items.Add("Open GCenter",null,(s,e)=>RestoreWindow());
  menu.Items.Add("Check for updates now",null,(s,e)=>{if(!automatic)RestoreWindow();BackgroundCheck();});
+ var startup=new Forms.ToolStripMenuItem("Start with Windows");
+ Action refreshStartup=()=>{
+ try{startup.Checked=ConfigureShortcut(StartupLink(),null);startup.Enabled=true;}
+ catch(Exception e){startup.Enabled=false;startup.ToolTipText=e.Message;}
+ };
+ refreshStartup();
+ menu.Opening+=(s,e)=>refreshStartup();
+ startup.Click+=(s,e)=>{
+ try{startup.Checked=ConfigureShortcut(StartupLink(),!startup.Checked);}
+ catch(Exception error){MessageBox.Show(error.Message,"Start with Windows");}
+ };
+ menu.Items.Add(startup);
  automaticItem=new Forms.ToolStripMenuItem("Automatic updates");
  automaticItem.Click+=(s,e)=>{if(!automatic)RestoreWindow();ToggleAutomatic();};menu.Items.Add(automaticItem);
  menu.Items.Add("Last automatic check",null,(s,e)=>{
@@ -64,7 +101,11 @@ partial class Center {
  if(!w.IsEnabled){Notify("Finish or cancel the current operation first.");return;}
  quitting=true;app.Shutdown();
  });
- tray=new Forms.NotifyIcon{Icon=System.Drawing.SystemIcons.Application,Text="GCenter",ContextMenuStrip=menu,Visible=true};
+ var size=Forms.SystemInformation.SmallIconSize;
+ System.Drawing.Icon hedgehog;
+ using(var source=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("GCenter.ico"))
+ hedgehog=new System.Drawing.Icon(source,size);
+ tray=new Forms.NotifyIcon{Icon=hedgehog,Text="GCenter",ContextMenuStrip=menu,Visible=true};
  tray.DoubleClick+=(s,e)=>RestoreWindow();
  tray.BalloonTipClicked+=(s,e)=>RestoreWindow();
  Btn("Auto").Click+=(s,e)=>ToggleAutomatic();DisplaySetting();
@@ -72,7 +113,7 @@ partial class Center {
  w.Closing+=(s,e)=>{if(!quitting&&!restartingApp&&!app.Dispatcher.HasShutdownStarted){e.Cancel=true;if(w.IsEnabled)HideWindow();}};
  w.StateChanged+=(s,e)=>{if(w.WindowState==WindowState.Minimized&&w.IsEnabled)HideWindow();};
  app.SessionEnding+=(s,e)=>quitting=true;
- app.Exit+=(s,e)=>{schedule.Stop();tray.Visible=false;tray.Dispose();menu.Dispose();};
+ app.Exit+=(s,e)=>{schedule.Stop();tray.Visible=false;tray.Dispose();hedgehog.Dispose();menu.Dispose();};
  }
  static bool AutoEligible(Project p){
  return p.Installed!=null&&ReleaseVersions.Number(p.Installed)!=null&&p.CheckedRelease!=null&&
@@ -142,7 +183,9 @@ partial class Center {
  hintShown=true;
  if(w.IsVisible||!tray.Visible){quitting=true;app.Shutdown(10);return;}
  RestoreWindow();w.Close();
- bool ok=!w.IsVisible&&tray.Visible;
+ bool ok=!w.IsVisible&&tray.Visible&&tray.Icon!=null&&w.Icon!=null;
+ string testLink=Path.Combine(Path.GetTempPath(),"GCenter-test-"+Guid.NewGuid().ToString("N")+".lnk");
+ ok=ok&&ConfigureShortcut(testLink,true)&&ConfigureShortcut(testLink,null)&&!ConfigureShortcut(testLink,false)&&!File.Exists(testLink);
  RestoreWindow();ok=ok&&w.IsVisible;
  var probe=new Project{Name="GCenter",Kind="Self",Installed="0.6.0",Status="Update",CheckedRelease=new Latest()};
  ok=ok&&AutoEligible(probe);
@@ -160,4 +203,5 @@ partial class Center {
  }
  }
 }
+
 

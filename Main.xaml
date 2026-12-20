@@ -1,4 +1,4 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="GCenter 0.7.0" Width="1080" Height="720" MinWidth="860" MinHeight="650" WindowStartupLocation="CenterScreen" Background="#10151D" Foreground="#F1F5FA" FontFamily="Segoe UI" FontSize="14">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="GCenter 0.8.0" Width="1080" Height="720" MinWidth="860" MinHeight="650" WindowStartupLocation="CenterScreen" Background="#10151D" Foreground="#F1F5FA" FontFamily="Segoe UI" FontSize="14">
 <Window.Resources>
 <Style TargetType="Button"><Setter Property="Foreground" Value="#EDF3FF"/><Setter Property="Background" Value="#293546"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="14,9"/><Setter Property="Margin" Value="0,0,7,7"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border CornerRadius="6" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".75"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
 <Style TargetType="ListBox"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#DCE6F4"/><Setter Property="BorderThickness" Value="0"/><Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/></Style>
@@ -14,6 +14,7 @@
 <TextBox Grid.Row="1" Name="Preview" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="Transparent" Foreground="#D0DBEA" BorderThickness="0" Padding="0,0,8,0"/>
 <WrapPanel Grid.Row="2" Margin="0,16,0,0"><Button Name="Folder">GitHub</Button><Button Name="Docs">Full README</Button><Button Name="Copy">Copy URL</Button></WrapPanel>
 </Grid></Border></Grid></Grid></Window>
+
 
 
 

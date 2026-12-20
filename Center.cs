@@ -8,7 +8,7 @@ using System.Diagnostics;
 using System.Collections.Generic;
 using System.Windows.Markup;
 using System.Reflection;
-[assembly:AssemblyVersion("0.7.0.0")]
+[assembly:AssemblyVersion("0.8.0.0")]
 public class Project { public Latest CheckedRelease; public DateTime CheckedAt;
  public string Name,Dir,Group,Release,Doc,Target,Action,Installed,Package,App,Status,Language,Date,Kind,Location,Tool;
  public string Title {get{return Name;}}
@@ -58,6 +58,7 @@ partial class Center {
  static void Open(string path){Process.Start(new ProcessStartInfo(path){UseShellExecute=true});}
  [STAThread] static int Main(string[] args){
  using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Main.xaml"))w=(Window)XamlReader.Load(stream);
+ using(var icon=Assembly.GetExecutingAssembly().GetManifestResourceStream("GCenter.ico"))w.Icon=System.Windows.Media.Imaging.BitmapFrame.Create(icon,System.Windows.Media.Imaging.BitmapCreateOptions.None,System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
  groups=Get<ListBox>("Groups");list=Get<ListBox>("Projects");search=Get<TextBox>("Search");
  Get<TextBlock>("Host").Text="github.com/Gorstaks"+"   /   "+Environment.ProcessorCount+" logical CPUs";
  try{if(File.Exists(pins))pinned.UnionWith(File.ReadAllLines(pins));}catch(IOException){}catch(UnauthorizedAccessException){}
@@ -93,6 +94,7 @@ partial class Center {
  return RunDesktop(args);
  }
 }
+
 
 
 
