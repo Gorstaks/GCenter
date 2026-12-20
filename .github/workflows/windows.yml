@@ -21,6 +21,8 @@ jobs:
           $run = Start-Process ./GCenter.exe -ArgumentList '--test' -PassThru
           if (!$run.WaitForExit(30000) -or $run.ExitCode -ne 0) { throw 'Desktop smoke test failed' }
           Get-Content check.txt -First 1
+          $tray = Start-Process ./GCenter.exe -ArgumentList '--test-tray' -PassThru
+          if (!$tray.WaitForExit(30000) -or $tray.ExitCode -ne 0) { throw 'Tray and automatic eligibility checks failed' }
       - name: Exercise replacement of a running test copy
         shell: pwsh
         run: |
@@ -33,3 +35,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./TestManaged.ps1
+

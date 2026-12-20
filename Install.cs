@@ -76,24 +76,25 @@ partial class Center {
  if(batch)return; if(p.Tool!=null)MessageBox.Show(Window.GetWindow(status),"Package ready. Select Run setup to apply it to Windows. Updating this package alone does not change installed services or system settings.",p.Name);
  else if(p.App==null)Open(folder);
  }
- static bool UpdateSelf(Project p,Asset asset,string path,Window owner){
+ static bool UpdateSelf(Project p,Asset asset,string path,Window owner,bool unattended){
  var running=Assembly.GetExecutingAssembly();
  string current=running.Location;
  var next=AssemblyName.GetAssemblyName(path);
  if(next.Name!=running.GetName().Name||next.Version<=running.GetName().Version||next.Version!=ReleaseVersions.Number(p.Package))
  throw new InvalidDataException("This release is not a newer matching GCenter build.");
- if(MessageBox.Show(owner,"Replace "+current+" with GCenter "+p.Package+" and restart? The previous build will be kept as a .bak file.","Update GCenter",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return false;
+ if(!unattended&&MessageBox.Show(owner,"Replace "+current+" with GCenter "+p.Package+" and restart? The previous build will be kept as a .bak file.","Update GCenter",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return false;
  string stage=Path.Combine(Path.GetDirectoryName(current),"GCenter-"+Guid.NewGuid().ToString("N")+".exe");
  File.Copy(path,stage);
  CheckAttachment(stage,asset);
  Managed.ReplaceBuild(current,stage,file=>{
  Packages.Verify(file,asset);
- using(var process=Process.Start(new ProcessStartInfo(file){UseShellExecute=true,WorkingDirectory=Path.GetDirectoryName(file)})){
+ using(var process=Process.Start(new ProcessStartInfo(file){UseShellExecute=true,WorkingDirectory=Path.GetDirectoryName(file),Arguments=w.IsVisible?"--after-update":"--after-update --tray"})){
  if(process==null)throw new IOException("Windows did not start GCenter.");
  }
  });
  return true;
  }
 }
+
 
 

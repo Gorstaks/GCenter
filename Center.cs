@@ -8,7 +8,7 @@ using System.Diagnostics;
 using System.Collections.Generic;
 using System.Windows.Markup;
 using System.Reflection;
-[assembly:AssemblyVersion("0.6.0.0")]
+[assembly:AssemblyVersion("0.7.0.0")]
 public class Project { public Latest CheckedRelease; public DateTime CheckedAt;
  public string Name,Dir,Group,Release,Doc,Target,Action,Installed,Package,App,Status,Language,Date,Kind,Location,Tool;
  public string Title {get{return Name;}}
@@ -90,9 +90,10 @@ partial class Center {
  search.Clear();groups.SelectedIndex=2;
  File.WriteAllLines("check.txt",new[]{Get<TextBlock>("Stats").Text}.Concat(all.Select(p=>p.Name+" "+p.Group+" "+p.Action+" "+p.Package+" "+p.Target)));
  w.Close();return list.Items.Count==all.Count(p=>p.Action!=null||p.App!=null)?0:3;}
- w.Loaded+=(sender,ev)=>Scan(); new Application().Run(w);return 0;
+ return RunDesktop(args);
  }
 }
+
 
 
 

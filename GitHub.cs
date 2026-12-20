@@ -55,7 +55,8 @@ partial class Center {
  using(var reader=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("seed.json")))
  Populate(json.Deserialize<Repo[]>(reader.ReadToEnd()),"Bundled");
  }
- static async void Scan(){
+ static async void Scan(){if(backgroundBusy)return;try{await RefreshCatalog();}finally{Btn("UpdateAll").IsEnabled=true;Btn("Refresh").IsEnabled=true;}}
+ static async Task<bool> RefreshCatalog(){
  Btn("UpdateAll").IsEnabled=false;Btn("Refresh").IsEnabled=false;
  Get<TextBlock>("Stats").Text=all.Count+" projects   /   Syncing";
  try{
@@ -64,15 +65,18 @@ partial class Center {
  try{Directory.CreateDirectory(Path.GetDirectoryName(cache));File.WriteAllText(cache,new JavaScriptSerializer().Serialize(repos));}catch(Exception){}
  foreach(var p in all.Where(v=>v.Installed!=null).OrderByDescending(v=>v.Kind=="Self").ToArray()){
  try{
+ if(backgroundBusy&&backgroundCancel.IsCancellationRequested)return true;
  var latest=await Task.Run(()=>Fetch<Latest>("repos/Gorstaks/"+p.Name+"/releases/latest"));
  p.CheckedRelease=latest;p.CheckedAt=DateTime.UtcNow;ApplyRelease(p,latest);
  }catch(Exception){p.Status="Release unknown";p.Action="Retry check";}
  }
  Filter();Get<TextBlock>("Stats").Text=all.Count+" projects   /   GitHub   /   "+all.Count(p=>p.Status=="Update")+" updates";
- }catch(Exception e){Get<TextBlock>("Stats").Text=all.Count+" projects   /   Offline copy";Get<TextBlock>("Stats").ToolTip=e.Message;}
- finally{Btn("UpdateAll").IsEnabled=true;Btn("Refresh").IsEnabled=true;}
+ return true;
+ }catch(Exception e){Get<TextBlock>("Stats").Text=all.Count+" projects   /   Offline copy";Get<TextBlock>("Stats").ToolTip=e.Message;return false;}
+
  }
 }
+
 
 
 
