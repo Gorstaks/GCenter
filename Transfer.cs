@@ -40,26 +40,34 @@ partial class Center {
  ok.Click+=(s,e)=>dialog.DialogResult=true;dialog.Content=panel;
  return dialog.ShowDialog()==true?(Asset)items.SelectedItem:null;
  }
+ static bool restartingApp;
  static async void Transfer(Project p,bool setup){
+ w.IsEnabled=false;
+ try{await TransferOne(p,setup,"",null);}
+ catch(Exception e){MessageBox.Show(w,e.Message,"GCenter");}
+ finally{if(!restartingApp){w.IsEnabled=true;w.Activate();}}
+ }
+ static async Task<string> TransferOne(Project p,bool setup,string prefix,Latest checkedRelease){
+ bool batch=checkedRelease!=null;
  var cancel=new CancellationTokenSource();
  var status=new TextBlock{Text="Checking GitHub release…",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(12)};
  var bar=new ProgressBar{Height=12,Margin=new Thickness(12),IsIndeterminate=true};
- var stop=new Button{Content="Cancel",Margin=new Thickness(12)};
+ var stop=new Button{Content=batch?"Cancel remaining updates":"Cancel",Margin=new Thickness(12)};
  var panel=new StackPanel();panel.Children.Add(status);panel.Children.Add(bar);panel.Children.Add(stop);
- var dialog=new Window{Owner=w,Title=p.Name,Content=panel,Width=470,Height=205,WindowStartupLocation=WindowStartupLocation.CenterOwner};
- bool active=true,restarting=false;
- dialog.Closing+=(s,e)=>{if(active){cancel.Cancel();e.Cancel=true;}};
+ var dialog=new Window{Owner=w,Title=prefix+p.Name,Content=panel,Width=470,Height=205,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+ bool active=true;
+ dialog.Closing+=(s,e)=>{if(active){if(stop.IsEnabled)cancel.Cancel();e.Cancel=true;}};
  stop.Click+=(s,e)=>cancel.Cancel();
- w.IsEnabled=false;dialog.Show();
+ dialog.Show();
  try{
- var latest=await Task.Run(()=>Fetch<Latest>("repos/Gorstaks/"+p.Name+"/releases/latest"));
+ var latest=checkedRelease??await Task.Run(()=>Fetch<Latest>("repos/Gorstaks/"+p.Name+"/releases/latest"));
  cancel.Token.ThrowIfCancellationRequested();
  var asset=setup?Managed.Pick(p.Name,latest):Choose(dialog,latest,p.Name);
- if(asset==null){if(setup)throw new IOException("No supported package with a GitHub checksum.");return;}
+ if(asset==null){if(setup)throw new IOException("No supported package with a GitHub checksum.");return "Skipped";}
  if(setup&&p.Package!=null&&latest.tag_name.TrimStart('v','V')!=p.Package)throw new IOException("Release changed. Refresh and try again.");
  if(setup){
  ApplyRelease(p,latest);Filter();
- if(p.Action==null){MessageBox.Show(dialog,"Release status: "+p.Status);return;}
+ if(p.Action==null){if(!batch)MessageBox.Show(dialog,"Release status: "+p.Status);return p.Status;}
  }
  string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GCenter","Downloads",p.Name,Guid.NewGuid().ToString("N"));
  Directory.CreateDirectory(folder);
@@ -68,25 +76,29 @@ partial class Center {
  await Task.Run(()=>Packages.Download(p.Name,asset,path,n=>bar.Dispatcher.BeginInvoke(new Action(()=>{bar.Value=n;if(n==100)status.Text="Checking SHA-256…";})),cancel.Token));
  stop.IsEnabled=false;
  CheckAttachment(path,asset);
- if(!setup){Open(folder);return;}
- if(p.Kind=="Self"){restarting=UpdateSelf(p,asset,path,dialog);return;}
+ if(!setup){Open(folder);return "Downloaded";}
+ if(p.Kind=="Self"){restartingApp=UpdateSelf(p,asset,path,dialog);return restartingApp?"Restarting":"Skipped";}
  if(p.Kind!="Setup"){
  stop.IsEnabled=true;
- await InstallPackage(p,latest,asset,path,status,cancel.Token);
- return;
+ await InstallPackage(p,latest,asset,path,status,cancel.Token,batch);
+ return p.Tool==null?"Updated":"Package updated; run setup separately";
  }
  string version=FileVersionInfo.GetVersionInfo(path).ProductVersion;
  var decision=ReleaseVersions.Decision(p.Installed,version);
- if(decision!="Update"&&decision!="Install"){MessageBox.Show(dialog,"Installer version: "+version+"\n"+decision+". Setup was not started.");return;}
- if(MessageBox.Show(dialog,decision+" "+p.Name+" "+version+"?\n\n"+asset.name+"\nSHA-256 matches GitHub. Continue only if you trust this publisher.","GCenter",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+ if(decision!="Update"&&decision!="Install"){if(!batch)MessageBox.Show(dialog,"Installer version: "+version+"\n"+decision+". Setup was not started.");return decision;}
+ if(MessageBox.Show(dialog,decision+" "+p.Name+" "+version+"?\n\n"+asset.name+"\nSHA-256 matches GitHub. Continue only if you trust this publisher.","GCenter",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return "Skipped";
  status.Text="Waiting for setup to finish…";
  Packages.Verify(path,asset);
  using(var process=Process.Start(new ProcessStartInfo(path){UseShellExecute=true,WorkingDirectory=folder})){
- if(process!=null)await Task.Run(()=>process.WaitForExit());
+ if(process==null)throw new IOException("Windows did not start setup.");
+ await Task.Run(()=>process.WaitForExit());
+ if(process.ExitCode!=0)throw new IOException("Installer exit code "+process.ExitCode);
  }
- Scan();
- }catch(Exception e){if(!cancel.IsCancellationRequested)MessageBox.Show(dialog,e.Message,"GCenter");}
- finally{active=false;w.IsEnabled=true;dialog.Close();w.Activate();cancel.Dispose();if(restarting)Application.Current.Shutdown();}
+ if(!batch){Scan();return "Setup finished";}
+ p.Installed=p.App=null;Detect(p);ApplyRelease(p,latest);
+ var installed=ReleaseVersions.Number(p.Installed);
+ return installed!=null&&ReleaseVersions.Number(version)!=null&&installed>=ReleaseVersions.Number(version)?"Updated":"Setup finished; version unconfirmed";
+ }catch(Exception){if(cancel.IsCancellationRequested)return "Cancelled";throw;}
+ finally{active=false;dialog.Close();cancel.Dispose();if(restartingApp)Application.Current.Shutdown();}
  }
 }
-

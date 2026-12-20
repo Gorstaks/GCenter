@@ -3,7 +3,7 @@ Push-Location $PSScriptRoot
 try {
  Add-Type -AssemblyName PresentationFramework
  $ui=[Windows.Markup.XamlReader]::Parse((Get-Content Main.xaml -Raw))
- $source=(Get-Content Center.cs -Raw)+(Get-Content SystemInfo.cs -Raw)+(Get-Content GitHub.cs -Raw)
+ $source=(Get-Content Center.cs -Raw)+(Get-Content SystemInfo.cs -Raw)+(Get-Content GitHub.cs -Raw)+(Get-Content Batch.cs -Raw)
  foreach($m in [regex]::Matches($source,'(?:Bind|Btn|Get<\w+>)\("(\w+)"')){
    if(!$ui.FindName($m.Groups[1].Value)){throw "Missing control $m"}
  }
@@ -30,4 +30,5 @@ foreach($case in @('1.0,1.0.0.0,Current','1.9,1.10,Update','2.1,2.0,Newer instal
  if([ReleaseVersions]::Decision($a,$b) -ne $expected){throw "Version check failed for $case"}
 }
 'Version checks passed.'
+
 

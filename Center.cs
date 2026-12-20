@@ -8,8 +8,8 @@ using System.Diagnostics;
 using System.Collections.Generic;
 using System.Windows.Markup;
 using System.Reflection;
-[assembly:AssemblyVersion("0.5.0.0")]
-public class Project {
+[assembly:AssemblyVersion("0.6.0.0")]
+public class Project { public Latest CheckedRelease; public DateTime CheckedAt;
  public string Name,Dir,Group,Release,Doc,Target,Action,Installed,Package,App,Status,Language,Date,Kind,Location,Tool;
  public string Title {get{return Name;}}
  public string Info {get{return (Status??Action??Group)+"   ·   "+Language;}}
@@ -64,7 +64,7 @@ partial class Center {
  groups.ItemsSource=new[]{"All projects","Pinned","Quick actions","Installed","Updates"}.Concat(categories.Select(c=>c.Split(' ')[0])).ToArray();groups.SelectedIndex=0;
  groups.SelectionChanged+=(s,e)=>Filter();search.TextChanged+=(s,e)=>Filter();list.SelectionChanged+=(s,e)=>Show();
  w.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.F&&Keyboard.Modifiers==ModifierKeys.Control){search.Focus();search.SelectAll();}};
- Btn("Refresh").Click+=(s,e)=>Scan();
+ Btn("UpdateAll").Click+=(s,e)=>UpdateAll(); Btn("Refresh").Click+=(s,e)=>Scan();
  Bind("Files",p=>Open(p.Location));Bind("Tool",SetupTool);Btn("Self").Click+=(s,e)=>{search.Clear();groups.SelectedIndex=0;list.SelectedItem=all.FirstOrDefault(x=>x.Name=="GCenter");if(Current!=null)list.ScrollIntoView(Current);};
  Bind("Folder",p=>Open(p.Dir));Bind("Release",p=>Transfer(p,false));Bind("Docs",p=>Open(p.Dir+"#readme"));
  Bind("Copy",p=>Clipboard.SetText(p.Dir));
@@ -84,7 +84,7 @@ partial class Center {
  });
  return 0;
  }
- if(args.Contains("--test")){
+ if(args.Contains("--test")){if(!TestQueue())return 6;
  if(ReleaseVersions.Decision("1.2","1.2.0")!="Current"||ReleaseVersions.Decision("1.9","1.10")!="Update"||ReleaseVersions.Decision("2.0","1.9")!="Newer installed"||ReleaseVersions.Decision("unknown","1.1")!="Review")return 4; w.Show(); Monitor(); w.Measure(new Size(1080,720));w.Arrange(new Rect(0,0,1080,720));
  search.Text="benchmark";if(list.Items.Count!=1||Current.Name!="Benchmark")return 2;
  search.Clear();groups.SelectedIndex=2;
@@ -93,6 +93,8 @@ partial class Center {
  w.Loaded+=(sender,ev)=>Scan(); new Application().Run(w);return 0;
  }
 }
+
+
 
 
 

@@ -48,7 +48,7 @@ partial class Center {
  }
  if(MessageBox.Show(w,warning+"\n\nRun "+p.Tool+"?","Set up "+p.Name,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes)Open(p.Tool);
  }
- static async Task InstallPackage(Project p,Latest latest,Asset asset,string path,TextBlock status,CancellationToken cancel){
+ static async Task InstallPackage(Project p,Latest latest,Asset asset,string path,TextBlock status,CancellationToken cancel,bool batch){
  string id=Guid.NewGuid().ToString("N"),rootDir=Managed.Base(p.Name);
  string folder=Path.Combine(rootDir,id);
  Directory.CreateDirectory(folder);
@@ -73,7 +73,7 @@ partial class Center {
  cancel.ThrowIfCancellationRequested();
  Managed.Commit(rootDir,id,p.Package);
  p.Installed=p.Package;p.App=null;p.Tool=null;LocalVersion(p);ApplyRelease(p,latest);Filter();
- if(p.Tool!=null)MessageBox.Show(Window.GetWindow(status),"Package ready. Select Run setup to apply it to Windows. Updating this package alone does not change installed services or system settings.",p.Name);
+ if(batch)return; if(p.Tool!=null)MessageBox.Show(Window.GetWindow(status),"Package ready. Select Run setup to apply it to Windows. Updating this package alone does not change installed services or system settings.",p.Name);
  else if(p.App==null)Open(folder);
  }
  static bool UpdateSelf(Project p,Asset asset,string path,Window owner){
@@ -95,4 +95,5 @@ partial class Center {
  return true;
  }
 }
+
 
