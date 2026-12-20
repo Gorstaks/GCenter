@@ -2,13 +2,25 @@
 
 [Download GCenter.exe](https://github.com/Gorstaks/GCenter/releases/latest/download/GCenter.exe) for Windows with .NET Framework 4.8. Save the standalone executable to a writable folder. No repository checkout, GitHub token or browser is needed for desktop package management.
 
+## Tray and automatic updates
+
+Close or minimize GCenter to keep it in the Windows notification area. Double-click the icon to reopen it. Right-click for **Check for updates now**, **Automatic updates**, **Last automatic check**, or **Exit**. Launch with the --tray argument to start with the window hidden. GCenter does not register itself to start at Windows sign-in.
+
+Automatic updates are opt-in per Windows user. Select **Auto updates** in the sidebar or **Automatic updates** on the tray menu. When enabled, GCenter checks when it starts and every six hours while running. The check uses public GitHub releases. Turning the option off cancels pending automatic work. An installer already running can finish. Results are saved in %LOCALAPPDATA%\GCenter\last-check.txt.
+
+Only supported installed apps and packages with known versions qualify. The updater verifies the release file and uses Windows Attachment Services. Only enable it if you trust the Gorstaks account to publish executable code, including unsigned installers. GitHub checksums are not independent publisher signatures.
+
+- Conventional installers run in unattended mode with no automatic reboot. Windows can still request elevation or block execution. Detected open apps are deferred. GTalk may need an installer download to compare its product version.
+- Managed portable apps and packages switch to the new version. System tools still require Run setup to change Windows settings, accounts or services.
+- GCenter replaces itself last and reopens in the tray if the window was hidden. A backup remains beside the executable. After a self-update the next automatic check is scheduled six hours later.
+
 ## Update All
 
 Select **Update All** at the bottom of the sidebar. GCenter checks registered Windows apps and managed packages across the whole catalog, regardless of search or category. It reuses GitHub checks from the last five minutes to conserve API requests. Use **Refresh** first to force fresh checks.
 
 Review the list, then choose **Start updates**. Downloads and installations run one at a time. Windows installers still ask for confirmation. Decline one installer to skip it, or use **Cancel remaining updates** during a download to stop the queue. Completed updates are retained. Individual failures are reported without blocking later items.
 
-GTalk can require an installer download to check its product version. System tool updates replace package files only. Use **Run setup** separately to apply system changes. GCenter shows results before its own update and asks before restarting. Apps outside the supported catalog and untracked portable copies are excluded.
+GTalk can require an installer download to check its product version. System tool updates replace package files only. Use **Run setup** separately to apply system changes. Manual Update All shows results before its own update and asks before restarting. Apps outside the supported catalog and untracked portable copies are excluded.
 
 ## Updating GCenter
 
@@ -39,5 +51,6 @@ Only public Gorstaks repositories are listed. Catalog snapshots are available of
 
 Run build.ps1 on Windows with .NET Framework 4.8. UpdateSeed.ps1 and UpdateTags.ps1 refresh the bundled catalog and release inventory. Catalog.ps1 regenerates the HTML edition. Optional install.ps1 copies GCenter.exe to the current user's Programs directory.
 
-TestLayout.ps1 checks WPF controls and version logic. TestManaged.ps1 uses authenticated GitHub CLI to check the live release matrix and tests package transactions, archive path handling and rollback with temporary files. TestPackages.ps1 verifies a live GIDE download and checksum mismatch rejection. Run each test in a fresh PowerShell 7 process. Windows CI additionally exercises desktop startup and replacement of a running test copy.
+TestLayout.ps1 checks WPF controls and version logic. TestManaged.ps1 uses authenticated GitHub CLI to check the live release matrix and tests package transactions, archive path handling and rollback with temporary files. TestPackages.ps1 verifies a live GIDE download and checksum mismatch rejection. Run each test in a fresh PowerShell 7 process. Windows CI additionally exercises desktop startup, tray hide and restore, automatic update eligibility, and replacement of a running test copy.
+
 
