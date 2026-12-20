@@ -1,25 +1,34 @@
 # GCenter
 
-[Download GCenter.exe](https://github.com/Gorstaks/GCenter/releases/latest/download/GCenter.exe) for Windows with .NET Framework 4.8. The desktop app needs no Git checkout, GitHub token or browser for package management.
+[Download GCenter.exe](https://github.com/Gorstaks/GCenter/releases/latest/download/GCenter.exe) for Windows with .NET Framework 4.8. Save the standalone executable to a writable folder. No repository checkout, GitHub token or browser is needed for desktop package management.
 
-## Using the desktop app
+## Updating GCenter
 
-1. Choose a project. **Download** lists supported assets from its latest stable GitHub release. Choose one to save it and open its folder in Explorer.
-2. **Install** and **Update** appear for recognized setups from Behavedr, Ceprkac, GBrowser, GIDE and GTalk Flutter. GCenter downloads the installer, checks the file size and SHA-256 against GitHub, submits it to Windows Attachment Services and requests confirmation before starting interactive setup.
-3. Finish the installer. GCenter refreshes the catalog when setup exits. Use Refresh after a reboot or if an installer starts a separate process.
+Starting with 0.5.0, startup and **Refresh** check the latest stable release of GCenter first. Choose **GCenter updates** in the sidebar, then **Update GCenter** when available. Confirm the replacement and restart. The previous executable remains beside it as a uniquely named .bak file. If replacement or starting the new process fails, GCenter attempts to put the old executable back. A crash after the new process starts requires manual recovery. Close GCenter before restoring a backup.
 
-Other downloads are never launched automatically. GitHub and README buttons open the browser. Downloaded packages remain under %LOCALAPPDATA%\GCenter\Downloads. Delete old downloads there when no longer needed.
+Version 0.4.0 requires one manual upgrade. Use Download on the GCenter project in that version and run the new file from a writable folder.
 
-The Updates view compares registered Windows uninstall entries with numeric GitHub tags. Portable apps are not tracked. GTalk has used different tag and installer versions. Use Check installer to compare the downloaded package version. GCenter itself currently requires a manual update.
+## Managing projects
 
-## Limits
+Use **Install**, **Install package**, or **Update** for the selected project. **Download** saves an individual release asset without installing it. GitHub and README links open a browser.
 
-Only public Gorstaks repositories are listed. Downloads require a stable release asset with a GitHub SHA-256 digest and a supported filename. A matching digest confirms the file matches GitHub's metadata. It does not establish publisher trust. Check Windows prompts before continuing. Catalog snapshots are available offline. Downloads and updates require GitHub access and are subject to API rate limits.
+| Release type | How it works |
+| --- | --- |
+| Behavedr, Ceprkac, GBrowser, GIDE, Gnyida, GTalk | Confirm the Windows installer and complete its prompts. GCenter checks registered uninstall entries. GTalk release tags have differed from file versions, so Check installer compares the downloaded version. |
+| Benchmark, DriversGet, GVPN, Harmony | Keeps versioned portable applications, including the DriversGet configuration. Use Launch installed to run the selected version. GVPN can install drivers and change networking on first launch. |
+| Guardian, NanoAV, PasswordRotator, ScriptKiddieShield, Sentinel, SentinelTwo | Installs a managed copy. Run setup separately to apply system changes. These tools can affect account access, networking, services and policies. Read each project's instructions, including any required uninstall steps, before confirming. |
+| ZIP archives and single-file packages | Extracts or stores files and tracks the active version. Open files to use them. Hrvatski also offers Run setup. Script collections, extensions, templates and deployment bundles require their own configuration. |
+| GorstakOS | Download only. GCenter does not flash drives or install an operating system. |
+| No published release | Browsable until the project publishes a supported asset. |
 
-The separate Catalog.html is a read-only browser catalog with links. Desktop integration requires GCenter.exe.
+Managed versions refer to the files installed by GCenter. They do not prove a system service or configuration has been updated. Existing unmanaged portable copies are separate. Old package folders remain available. Changes inside an old folder are not migrated automatically.
 
-## Building and testing
+GCenter stores apps under %LOCALAPPDATA%\GCenter\Apps and downloads under %LOCALAPPDATA%\GCenter\Downloads. It switches the current package only after completion. Release assets require a matching GitHub SHA-256 digest and supported filename. Windows Attachment Services checks downloaded files. Digest verification establishes consistency with GitHub metadata, not publisher identity.
 
-Run build.ps1 on Windows with .NET Framework 4.8. UpdateSeed.ps1 refreshes the bundled catalog and Catalog.ps1 regenerates the HTML edition. Optional install.ps1 copies GCenter.exe to the current user's Programs directory.
+Only public Gorstaks repositories are listed. Catalog snapshots are available offline. Downloads and updates require GitHub access and are subject to API rate limits. Catalog.html is a separate browser catalog.
 
-TestLayout.ps1 checks WPF controls and version logic. TestPackages.ps1 uses PowerShell 7 to validate live installer selection and download GIDE to a temporary directory, verify its digest and exercise mismatch rejection. It does not launch setup.
+## Development
+
+Run build.ps1 on Windows with .NET Framework 4.8. UpdateSeed.ps1 and UpdateTags.ps1 refresh the bundled catalog and release inventory. Catalog.ps1 regenerates the HTML edition. Optional install.ps1 copies GCenter.exe to the current user's Programs directory.
+
+TestLayout.ps1 checks WPF controls and version logic. TestManaged.ps1 uses authenticated GitHub CLI to check the live release matrix and tests package transactions, archive path handling and rollback with temporary files. TestPackages.ps1 verifies a live GIDE download and checksum mismatch rejection. Run each test in a fresh PowerShell 7 process. Windows CI additionally exercises desktop startup and replacement of a running test copy.
