@@ -1,0 +1,35 @@
+name: Windows checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and verify WPF startup
+        shell: pwsh
+        run: |
+          ./build.ps1
+          ./TestLayout.ps1
+          $run = Start-Process ./GCenter.exe -ArgumentList '--test' -PassThru
+          if (!$run.WaitForExit(30000) -or $run.ExitCode -ne 0) { throw 'Desktop smoke test failed' }
+          Get-Content check.txt -First 1
+      - name: Exercise replacement of a running test copy
+        shell: pwsh
+        run: |
+          $dir = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'GCenter-smoke')
+          Copy-Item GCenter.exe $dir
+          $run = Start-Process "$dir/GCenter.exe" -ArgumentList '--test-replacement' -PassThru
+          if (!$run.WaitForExit(40000) -or $run.ExitCode -ne 0) { throw 'Replacement smoke test failed' }
+      - name: Verify live asset selection and package transactions
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./TestManaged.ps1

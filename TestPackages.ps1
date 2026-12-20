@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
 if(!('Packages' -as [type])){Add-Type -Path "$PSScriptRoot/Packages.cs" -CompilerOptions '/nowarn:SYSLIB0014'}
-foreach($project in 'GTalk','Ceprkac','GBrowser','Behavedr','GIDE'){
+foreach($project in 'Gnyida','GTalk','Ceprkac','GBrowser','Behavedr','GIDE'){
  $data=Invoke-RestMethod "https://api.github.com/repos/Gorstaks/$project/releases/latest"
  $latest=[Latest]::new()
  $latest.tag_name=$data.tag_name
@@ -23,3 +23,4 @@ try{
  if(Test-Path -LiteralPath $file){Remove-Item -LiteralPath $file}
  Remove-Item -LiteralPath $dir.FullName
 }
+

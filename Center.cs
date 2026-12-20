@@ -8,9 +8,9 @@ using System.Diagnostics;
 using System.Collections.Generic;
 using System.Windows.Markup;
 using System.Reflection;
-[assembly:AssemblyVersion("0.4.0.0")]
+[assembly:AssemblyVersion("0.5.0.0")]
 public class Project {
- public string Name,Dir,Group,Release,Doc,Target,Action,Installed,Package,App,Status,Language,Date;
+ public string Name,Dir,Group,Release,Doc,Target,Action,Installed,Package,App,Status,Language,Date,Kind,Location,Tool;
  public string Title {get{return Name;}}
  public string Info {get{return (Status??Action??Group)+"   ·   "+Language;}}
 }
@@ -28,7 +28,7 @@ partial class Center {
  "Deployment GPrep GSecurity TrimKit Debloat DriversGet GS Provisioning INF Policies Registry GorstakOS",
  "Security Behavedr Gnyida Guardian NanoAV PasswordRotator ScriptKiddieShield Sentinel SentinelTwo Troll",
  "Networking GVPN PiHole Pac GSecurity-Ad-Shield",
- "Applications Ceprkac GBrowser GIDE GTalk Harmony FTTS GorstaksAI",
+ "Applications GCenter Ceprkac GBrowser GIDE GTalk Harmony FTTS GorstaksAI",
  "Utilities Benchmark RamCleaner Rainmeter Infinity Hrvatski",
  "Development AutoHotkey Batch C Html Powershell Python",
  "Other Notes Love4Free gorstakssite news-portal"};
@@ -37,7 +37,7 @@ partial class Center {
  static void Filter(){
  string g=(string)groups.SelectedItem, old=Current==null?"Benchmark":Current.Name;
  var rows=all.Where(p=>(g=="All projects"||g==p.Group||(g=="Installed"&&p.Installed!=null)||(g=="Updates"&&p.Status=="Update")||(g=="Pinned"&&pinned.Contains(p.Name))||(g=="Quick actions"&&(p.Action!=null||p.App!=null)))&&p.Name.IndexOf(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)>=0).ToList();
- Get<TextBlock>("Empty").Text=rows.Count>0?"":g=="Updates"?"No matching updates from local installers.":g=="Installed"?"No matching registered apps among the five supported installers.":"No projects match this selection."; list.ItemsSource=rows; list.SelectedItem=rows.FirstOrDefault(p=>p.Name==old)??rows.FirstOrDefault();
+ Get<TextBlock>("Empty").Text=rows.Count>0?"":g=="Updates"?"No matching GitHub updates.":g=="Installed"?"No matching installed apps or packages.":"No projects match this selection."; list.ItemsSource=rows; list.SelectedItem=rows.FirstOrDefault(p=>p.Name==old)??rows.FirstOrDefault();
  if(Current!=null)list.ScrollIntoView(Current);
  Get<TextBlock>("Count").Text=rows.Count+" of "+all.Count+"   ·   Ctrl+F to search"; Show();
  }
@@ -45,12 +45,14 @@ partial class Center {
  var p=Current;Get<Grid>("Detail").Visibility=p==null?Visibility.Hidden:Visibility.Visible;if(p==null)return;
  Get<TextBlock>("Category").Text=p.Group.ToUpperInvariant();
  Get<TextBlock>("Heading").Text=p.Name;
- Get<TextBlock>("VersionLabel").Text=p.Language+"   /   Last push "+p.Date+(p.Status==null?"":"\nInstalled: "+(p.Installed??"not detected")+"    /    GitHub: "+(p.Package??"unknown"));
+ Get<TextBlock>("VersionLabel").Text=p.Language+"   /   Last push "+p.Date+(p.Status==null?"": "\n"+(p.Kind=="Package"||p.Kind=="System tool"?"Package: ":"Installed: ")+(p.Installed??"not detected")+"    /    GitHub: "+(p.Package??"unknown"));
+ Btn("Files").Visibility=p.Location==null?Visibility.Collapsed:Visibility.Visible;
+ Btn("Tool").Visibility=p.Tool==null?Visibility.Collapsed:Visibility.Visible;
  Btn("InstalledApp").Visibility=p.App==null?Visibility.Collapsed:Visibility.Visible;
  Btn("RunApp").Visibility=p.Action==null?Visibility.Collapsed:Visibility.Visible;
  Btn("RunApp").Content=p.Action;
  Btn("Pin").Content=pinned.Contains(p.Name)?"Unpin":"Pin";
- var box=Get<TextBox>("Preview");box.Text=string.IsNullOrWhiteSpace(p.Doc)?"Open the README on GitHub for project details.":p.Doc;box.ScrollToHome();
+ var box=Get<TextBox>("Preview");box.Text=(p.Kind=="System tool"?"Package updates replace the managed files. Use Run setup separately to apply system changes.\n\n":p.Kind=="Package"?"Package installation stores the files without applying scripts or system settings.\n\n":"")+(string.IsNullOrWhiteSpace(p.Doc)?"Open the README on GitHub for project details.":p.Doc);box.ScrollToHome();
  }
  static void Bind(string name,Action<Project> a){Btn(name).Click+=(s,e)=>{try{if(Current!=null)a(Current);}catch(Exception ex){MessageBox.Show(w,ex.Message,"GCenter");}};}
  static void Open(string path){Process.Start(new ProcessStartInfo(path){UseShellExecute=true});}
@@ -63,11 +65,25 @@ partial class Center {
  groups.SelectionChanged+=(s,e)=>Filter();search.TextChanged+=(s,e)=>Filter();list.SelectionChanged+=(s,e)=>Show();
  w.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.F&&Keyboard.Modifiers==ModifierKeys.Control){search.Focus();search.SelectAll();}};
  Btn("Refresh").Click+=(s,e)=>Scan();
+ Bind("Files",p=>Open(p.Location));Bind("Tool",SetupTool);Btn("Self").Click+=(s,e)=>{search.Clear();groups.SelectedIndex=0;list.SelectedItem=all.FirstOrDefault(x=>x.Name=="GCenter");if(Current!=null)list.ScrollIntoView(Current);};
  Bind("Folder",p=>Open(p.Dir));Bind("Release",p=>Transfer(p,false));Bind("Docs",p=>Open(p.Dir+"#readme"));
  Bind("Copy",p=>Clipboard.SetText(p.Dir));
  Bind("Pin",p=>{if(!pinned.Add(p.Name))pinned.Remove(p.Name);Directory.CreateDirectory(Path.GetDirectoryName(pins));File.WriteAllLines(pins,pinned);Filter();});
  Bind("InstalledApp",p=>{if(MessageBox.Show(w,"Launch "+p.App+"?","GCenter",MessageBoxButton.YesNo)==MessageBoxResult.Yes)Open(p.App);}); Bind("RunApp",p=>Transfer(p,true));
  Monitor();var timer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromSeconds(2)};timer.Tick+=(s,e)=>Monitor();timer.Start(); Seed();
+ if(args.Contains("--test-replacement")&&Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true"){
+ string current=Assembly.GetExecutingAssembly().Location;
+ string expected=Path.Combine(Environment.GetEnvironmentVariable("RUNNER_TEMP"),"GCenter-smoke","GCenter.exe");
+ if(!string.Equals(expected,current,StringComparison.OrdinalIgnoreCase))return 5;
+ string stage=current+".new";
+ File.Copy(current,stage);
+ Managed.ReplaceBuild(current,stage,file=>{
+ using(var test=Process.Start(new ProcessStartInfo(file,"--test"){UseShellExecute=true})){
+ if(!test.WaitForExit(30000)||test.ExitCode!=0)throw new IOException("Replacement failed.");
+ }
+ });
+ return 0;
+ }
  if(args.Contains("--test")){
  if(ReleaseVersions.Decision("1.2","1.2.0")!="Current"||ReleaseVersions.Decision("1.9","1.10")!="Update"||ReleaseVersions.Decision("2.0","1.9")!="Newer installed"||ReleaseVersions.Decision("unknown","1.1")!="Review")return 4; w.Show(); Monitor(); w.Measure(new Size(1080,720));w.Arrange(new Rect(0,0,1080,720));
  search.Text="benchmark";if(list.Items.Count!=1||Current.Name!="Benchmark")return 2;
@@ -77,6 +93,8 @@ partial class Center {
  w.Loaded+=(sender,ev)=>Scan(); new Application().Run(w);return 0;
  }
 }
+
+
 
 
 

@@ -24,6 +24,7 @@ public class Latest {
  switch(project){
  case "Ceprkac": case "GBrowser": file=project+"-"+v+"-Setup.exe";break;
  case "GTalk":file="GTalk-Flutter-Setup.exe";break;
+ case "Gnyida":file="GnyidaSetup-"+v+".exe";break;
  case "GIDE":file="GIDE-Setup-"+v+".exe";break;
  case "Behavedr":file="Behavedr-Setup-"+v+"-win-x64.exe";break;
  default:return null;
@@ -65,3 +66,4 @@ public static class Packages {
  }finally{if(File.Exists(tmp))File.Delete(tmp);}
  }
 }
+

@@ -21,14 +21,14 @@ interface IAttachmentExecute {
  void Save();
 }
 partial class Center {
- static void CheckAttachment(string path,Asset asset){
+ static void Mark(string path,Asset asset){
  try{
  var checker=(IAttachmentExecute)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("4125dd96-e03a-4103-8f70-e0597d803b9c")));
  try{checker.SetLocalPath(path);checker.SetSource(asset.browser_download_url);checker.Save();}
  finally{Marshal.FinalReleaseComObject(checker);}
- Packages.Verify(path,asset);
  }catch{if(File.Exists(path))File.Delete(path);throw;}
  }
+ static void CheckAttachment(string path,Asset asset){Mark(path,asset);Packages.Verify(path,asset);}
  static Asset Choose(Window parent,Latest release,string name){
  var files=release.assets.Where(a=>a.Valid(name)).ToArray();
  if(files.Length==0)throw new IOException("No supported assets with GitHub SHA-256 checksums in this release.");
@@ -47,16 +47,20 @@ partial class Center {
  var stop=new Button{Content="Cancel",Margin=new Thickness(12)};
  var panel=new StackPanel();panel.Children.Add(status);panel.Children.Add(bar);panel.Children.Add(stop);
  var dialog=new Window{Owner=w,Title=p.Name,Content=panel,Width=470,Height=205,WindowStartupLocation=WindowStartupLocation.CenterOwner};
- bool active=true;
+ bool active=true,restarting=false;
  dialog.Closing+=(s,e)=>{if(active){cancel.Cancel();e.Cancel=true;}};
  stop.Click+=(s,e)=>cancel.Cancel();
  w.IsEnabled=false;dialog.Show();
  try{
  var latest=await Task.Run(()=>Fetch<Latest>("repos/Gorstaks/"+p.Name+"/releases/latest"));
  cancel.Token.ThrowIfCancellationRequested();
- var asset=setup?latest.Setup(p.Name):Choose(dialog,latest,p.Name);
- if(asset==null){if(setup)throw new IOException("No recognized Windows installer with a GitHub checksum.");return;}
- if(setup&&latest.tag_name.TrimStart('v','V')!=p.Package)throw new IOException("Release changed. Refresh and try again.");
+ var asset=setup?Managed.Pick(p.Name,latest):Choose(dialog,latest,p.Name);
+ if(asset==null){if(setup)throw new IOException("No supported package with a GitHub checksum.");return;}
+ if(setup&&p.Package!=null&&latest.tag_name.TrimStart('v','V')!=p.Package)throw new IOException("Release changed. Refresh and try again.");
+ if(setup){
+ ApplyRelease(p,latest);Filter();
+ if(p.Action==null){MessageBox.Show(dialog,"Release status: "+p.Status);return;}
+ }
  string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GCenter","Downloads",p.Name,Guid.NewGuid().ToString("N"));
  Directory.CreateDirectory(folder);
  string path=Path.Combine(folder,asset.name);
@@ -65,6 +69,12 @@ partial class Center {
  stop.IsEnabled=false;
  CheckAttachment(path,asset);
  if(!setup){Open(folder);return;}
+ if(p.Kind=="Self"){restarting=UpdateSelf(p,asset,path,dialog);return;}
+ if(p.Kind!="Setup"){
+ stop.IsEnabled=true;
+ await InstallPackage(p,latest,asset,path,status,cancel.Token);
+ return;
+ }
  string version=FileVersionInfo.GetVersionInfo(path).ProductVersion;
  var decision=ReleaseVersions.Decision(p.Installed,version);
  if(decision!="Update"&&decision!="Install"){MessageBox.Show(dialog,"Installer version: "+version+"\n"+decision+". Setup was not started.");return;}
@@ -76,6 +86,7 @@ partial class Center {
  }
  Scan();
  }catch(Exception e){if(!cancel.IsCancellationRequested)MessageBox.Show(dialog,e.Message,"GCenter");}
- finally{active=false;w.IsEnabled=true;dialog.Close();w.Activate();cancel.Dispose();}
+ finally{active=false;w.IsEnabled=true;dialog.Close();w.Activate();cancel.Dispose();if(restarting)Application.Current.Shutdown();}
  }
 }
+
