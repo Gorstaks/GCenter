@@ -99,14 +99,24 @@ partial class Center {
  throw new InvalidDataException("This release is not a newer matching GCenter build.");
  if(!unattended&&MessageBox.Show(owner,"Replace "+current+" with GCenter "+p.Package+" and restart? The previous build will be kept as a .bak file.","Update GCenter",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return false;
  string stage=Path.Combine(Path.GetDirectoryName(current),"GCenter-"+Guid.NewGuid().ToString("N")+".exe");
+ try{
  File.Copy(path,stage);
- CheckAttachment(stage,asset);
+ Mark(stage,asset);
+ Managed.Retry(()=>Packages.Verify(stage,asset));
  Managed.ReplaceBuild(current,stage,file=>{
- Packages.Verify(file,asset);
- using(var process=Process.Start(new ProcessStartInfo(file){UseShellExecute=true,WorkingDirectory=Path.GetDirectoryName(file),Arguments=w.IsVisible?"--after-update":"--after-update --tray"})){
+ Managed.Retry(()=>Packages.Verify(file,asset));
+ ProcessStartInfo start=new ProcessStartInfo(file){UseShellExecute=true,WorkingDirectory=Path.GetDirectoryName(file),Arguments=w.IsVisible?"--after-update":"--after-update --tray"};
+ Process process=null;
+ Managed.Retry(()=>{process=Process.Start(start);});
+ using(process){
  if(process==null)throw new IOException("Windows did not start GCenter.");
  }
  });
+ }catch{
+ // Leave no staged copy beside the executable after a failed update.
+ try{Managed.Retry(()=>{if(File.Exists(stage))File.Delete(stage);});}catch(IOException){}catch(UnauthorizedAccessException){}
+ throw;
+ }
  return true;
  }
 }

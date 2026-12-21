@@ -144,11 +144,27 @@ public static class Managed {
  }
  public static string ReplaceBuild(string current,string stage,Action<string> restart){
  string backup=current+"."+Guid.NewGuid().ToString("N")+".bak";
- File.Move(current,backup);
+ Retry(()=>File.Move(current,backup));
  try{
- File.Move(stage,current);
- try{restart(current);}catch{File.Move(current,stage);throw;}
- }catch{File.Move(backup,current);throw;}
+ Retry(()=>File.Move(stage,current));
+ try{restart(current);}catch{Retry(()=>File.Move(current,stage));throw;}
+ }catch{Retry(()=>File.Move(backup,current));throw;}
  return backup;
+ }
+ // Retries an action while another process (often an antivirus scan of a new executable) holds the file open.
+ // Gives up after about 15 seconds or on any other error.
+ public static void Retry(Action action){
+ for(int i=0;;i++){
+ try{action();return;}
+ catch(IOException e){
+ int code=e.HResult&0xFFFF;
+ if((code!=32&&code!=33)||i>=20)throw;
+ System.Threading.Thread.Sleep(250+i*50);
+ }
+ catch(System.ComponentModel.Win32Exception e){
+ if((e.NativeErrorCode!=32&&e.NativeErrorCode!=33)||i>=20)throw;
+ System.Threading.Thread.Sleep(250+i*50);
+ }
+ }
  }
 }
