@@ -38,6 +38,7 @@ partial class Center {
  string v=key.GetValue("DisplayVersion","unknown").ToString();
  if(p.Installed!=null && ReleaseVersions.Number(v)<=ReleaseVersions.Number(p.Installed))continue;
  p.Installed=v;
+ p.Uninstall=key.GetValue("UninstallString") as string;
  string location=key.GetValue("InstallLocation","").ToString().Trim('"');
  p.App=null;
  if(Path.IsPathRooted(location)&&!location.StartsWith(@"\\")){

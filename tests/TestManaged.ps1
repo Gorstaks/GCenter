@@ -1,5 +1,5 @@
 $ErrorActionPreference='Stop'
-Add-Type -Path "$PSScriptRoot/Packages.cs","$PSScriptRoot/Managed.cs","$PSScriptRoot/ReleaseVersions.cs" -CompilerOptions '/nowarn:SYSLIB0014'
+Add-Type -Path "$PSScriptRoot/../src/Packages.cs","$PSScriptRoot/../src/Managed.cs","$PSScriptRoot/../src/ReleaseVersions.cs" -CompilerOptions '/nowarn:SYSLIB0014'
 $response=gh api graphql -f query='query {user(login:"Gorstaks"){repositories(first:100,privacy:PUBLIC){nodes{name latestRelease{tagName releaseAssets(first:100){nodes{name digest downloadUrl size}}}}}}}' | ConvertFrom-Json
 if(!$response.data.user.repositories.nodes){throw 'Missing catalog'}
 $results=foreach($repo in $response.data.user.repositories.nodes){

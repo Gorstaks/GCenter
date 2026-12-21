@@ -47,12 +47,21 @@ GCenter stores apps under %LOCALAPPDATA%\GCenter\Apps and downloads under %LOCAL
 
 Only public Gorstaks repositories are listed. Catalog snapshots are available offline. Downloads and updates require GitHub access and are subject to API rate limits. Catalog.html is a separate browser catalog.
 
+## Uninstall, silent install and maintenance
+
+- **Uninstall** removes the selected app. Installer-based apps run the uninstaller registered with Windows after you confirm the exact command. Managed portable apps, packages and system tools have their folder under %LOCALAPPDATA%\GCenter\Apps and their downloads deleted. System tools keep any services, tasks, firewall rules and policies applied by Run setup, so follow the project's own uninstall steps first. GCenter will not remove itself.
+- **Silent install** installs or updates an installer-based app without its wizard. GCenter identifies the installer (Inno Setup, NSIS, WiX Burn or MSI) from signatures in the file and uses matching switches. If it cannot tell, it stops. Add a line `Name=arguments` to %LOCALAPPDATA%\GCenter\silent-args.txt to set switches for an app yourself. Windows can still ask for elevation.
+- **Switch version** returns a managed package to the previous kept version. Update All and automatic updates offer the newer release again. **Remove old versions** deletes the kept versions of one package.
+- **Maintenance** in the sidebar checks every managed package for broken or missing versions, shows the install history, removes all old versions, and removes broken folders.
+- **System Restore point.** Before Run setup on a system tool, GCenter offers to create a restore point. Windows asks for administrator approval, and by default allows one point every 24 hours.
+- **History** is stored in %LOCALAPPDATA%\GCenter\history.log.
+- **Search filters.** Type `is:update`, `is:installed`, `is:available`, `is:pinned`, `is:managed`, or `kind:portable`, `kind:setup`, `kind:package`, `kind:system` in the search box. Other words match the project name.
+
 ## Development
 
-Run build.ps1 on Windows with .NET Framework 4.8. UpdateSeed.ps1 and UpdateTags.ps1 refresh the bundled catalog and release inventory. Catalog.ps1 regenerates the HTML edition. Optional install.ps1 copies GCenter.exe to the current user's Programs directory.
+Source is in src, tests in tests and catalog maintenance scripts in tools. Run build.ps1 on Windows with .NET Framework 4.8. It writes GCenter.exe to the repository root. tools\UpdateSeed.ps1 and tools\UpdateTags.ps1 refresh the bundled catalog and release inventory. tools\Catalog.ps1 regenerates Catalog.html. Optional install.ps1 copies GCenter.exe to the current user's Programs directory.
 
-TestLayout.ps1 checks WPF controls and version logic. TestManaged.ps1 uses authenticated GitHub CLI to check the live release matrix and tests package transactions, archive path handling and rollback with temporary files. TestPackages.ps1 verifies a live GIDE download and checksum mismatch rejection. Run each test in a fresh PowerShell 7 process. Windows CI additionally exercises desktop startup, tray hide and restore, the embedded hedgehog icon, temporary shortcut creation and removal, automatic update eligibility, and replacement of a running test copy.
-
+tests\TestLayout.ps1 checks WPF controls and version logic. tests\TestManaged.ps1 uses authenticated GitHub CLI to check the live release matrix and tests package transactions, archive path handling and rollback with temporary files. tests\TestUninstall.ps1 checks uninstall command parsing, path containment, version switching, pruning and installer detection offline. tests\TestPackages.ps1 verifies a live GIDE download and checksum mismatch rejection. Run each test in a fresh PowerShell 7 process. Windows CI additionally exercises desktop startup, tray hide and restore, the embedded hedgehog icon, temporary shortcut creation and removal, automatic update eligibility, and replacement of a running test copy.
 ## Code signing policy
 
 Original project code is available under the [MIT license](LICENSE). Third-party components and artwork retain their own terms. See the [Code signing policy](SIGNING.md) for the proposed signing process, privacy information and removal instructions. No application has been submitted by this workflow. Existing downloads have not been signed through this workflow.

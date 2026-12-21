@@ -58,6 +58,79 @@ public static class Managed {
  var next=Path.Combine(folder,id+".tmp");var current=Path.Combine(folder,"current.txt");
  File.WriteAllLines(next,new[]{id,version});
  if(File.Exists(current))File.Replace(next,current,null);else File.Move(next,current);
+ try{File.AppendAllLines(Path.Combine(folder,"history.txt"),new[]{id+" "+version});}catch(IOException){}catch(UnauthorizedAccessException){}
+ }
+ // Most recent earlier version whose folder still exists, or null.
+ public static string Previous(string folder,out string version){
+ version=null;
+ string currentVersion,current=Restore(folder,out currentVersion);
+ if(current==null)return null;
+ string history=Path.Combine(folder,"history.txt");
+ if(!File.Exists(history))return null;
+ var lines=File.ReadAllLines(history);
+ for(int i=lines.Length-1;i>=0;i--){
+ var m=Regex.Match(lines[i],@"\A([a-f0-9]{32}) (\S+)\z");
+ if(!m.Success||ReleaseVersions.Number(m.Groups[2].Value)==null)continue;
+ string path=Path.Combine(folder,m.Groups[1].Value);
+ if(string.Equals(path,current,StringComparison.OrdinalIgnoreCase)||!Directory.Exists(path))continue;
+ version=m.Groups[2].Value;return path;
+ }
+ return null;
+ }
+ // Version folders other than the active one. Empty when the active version cannot be determined.
+ public static string[] OldFolders(string folder){
+ string version,current=Restore(folder,out version);
+ if(current==null||!Directory.Exists(folder))return new string[0];
+ return Directory.GetDirectories(folder).Where(d=>Regex.IsMatch(Path.GetFileName(d),@"\A[a-f0-9]{32}\z")&&!string.Equals(d,current,StringComparison.OrdinalIgnoreCase)).ToArray();
+ }
+ public static int Prune(string folder){
+ int count=0;
+ foreach(var d in OldFolders(folder)){Directory.Delete(d,true);count++;}
+ return count;
+ }
+ public static long Size(string folder){
+ long total=0;
+ try{foreach(var f in new DirectoryInfo(folder).EnumerateFiles("*",SearchOption.AllDirectories))total+=f.Length;}catch(IOException){}catch(UnauthorizedAccessException){}
+ return total;
+ }
+ public class Command{public string File,Args;}
+ // Identifies the installer technology by its embedded signatures. Returns null when unknown.
+ public static string InstallerType(string path){
+ if(path.EndsWith(".msi",StringComparison.OrdinalIgnoreCase))return "msi";
+ var marks=new[]{new[]{"inno","Inno Setup Setup Data"},new[]{"inno","JR.Inno.Setup"},new[]{"nsis","Nullsoft Install System"},new[]{"nsis","NullsoftInst"},new[]{"burn","WixBurn"}};
+ var needles=marks.Select(m=>System.Text.Encoding.ASCII.GetBytes(m[1])).ToArray();
+ var buf=new byte[1<<20];int keep=64,have=0,n;
+ using(var s=File.OpenRead(path)){
+ while((n=s.Read(buf,have,buf.Length-have))>0){
+ int len=have+n;
+ for(int k=0;k<needles.Length;k++)if(IndexOf(buf,len,needles[k])>=0)return marks[k][0];
+ have=Math.Min(keep,len);Buffer.BlockCopy(buf,len-have,buf,0,have);
+ }
+ }
+ return null;
+ }
+ static int IndexOf(byte[] data,int len,byte[] needle){
+ for(int i=0;i<=len-needle.Length;i++){
+ int j=0;while(j<needle.Length&&data[i+j]==needle[j])j++;
+ if(j==needle.Length)return i;
+ }
+ return -1;
+ }
+ // Silent command for an installer. A line Name=arguments in overrideFile replaces detection.
+ public static Command Silent(string path,string name,string overrideFile){
+ try{
+ if(File.Exists(overrideFile))foreach(var line in File.ReadAllLines(overrideFile)){
+ int i=line.IndexOf('=');
+ if(i>0&&line.Substring(0,i).Trim().Equals(name,StringComparison.OrdinalIgnoreCase))return new Command{File=path,Args=line.Substring(i+1).Trim()};
+ }
+ }catch(IOException){}catch(UnauthorizedAccessException){}
+ switch(InstallerType(path)){
+ case "inno":return new Command{File=path,Args="/SP- /VERYSILENT /NORESTART /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS"};
+ case "nsis":return new Command{File=path,Args="/S"};
+ case "burn":return new Command{File=path,Args="/quiet /norestart"};
+ case "msi":return new Command{File="msiexec.exe",Args="/i \"" + path + "\" /qn /norestart"};
+ }
+ return null;
  }
  public static string Restore(string folder,out string version){
  version=null;

@@ -34,7 +34,10 @@ partial class Center {
  p.Action=p.Kind=="Self"?"Update GCenter":p.Status+(p.Kind=="System tool"||p.Kind=="Package"?" package":"");
  }else if(p.Name=="GTalk")p.Action="Check installer";
  }
- static void SetupTool(Project p){
+ static async void SetupTool(Project p){
+ try{await SetupToolCore(p);}catch(Exception e){MessageBox.Show(w,e.Message,"GCenter");}
+ }
+ static async Task SetupToolCore(Project p){
  string warning;
  switch(p.Name){
  case "Sentinel":warning="Installs system services and modules that can block scripts and change sign-in settings.";break;
@@ -46,7 +49,19 @@ partial class Center {
  case "Hrvatski":warning="Starts the keyboard layout installer.";break;
  default:return;
  }
- if(MessageBox.Show(w,warning+"\n\nRun "+p.Tool+"?","Set up "+p.Name,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes)Open(p.Tool);
+ if(MessageBox.Show(w,warning+"\n\nRun "+p.Tool+"?","Set up "+p.Name,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+ if(p.Name!="Hrvatski"){
+ var choice=MessageBox.Show(w,"Create a System Restore point first? Windows asks for administrator approval. It can only create one every 24 hours by default.","Set up "+p.Name,MessageBoxButton.YesNoCancel,MessageBoxImage.Question,MessageBoxResult.Yes);
+ if(choice==MessageBoxResult.Cancel)return;
+ if(choice==MessageBoxResult.Yes){
+ w.IsEnabled=false;
+ bool ok;
+ try{ok=await Task.Run(()=>RestorePoint(p.Name));}finally{w.IsEnabled=true;w.Activate();}
+ if(!ok&&MessageBox.Show(w,"A restore point could not be created. System Restore may be off, a point may already exist from the last 24 hours, or approval was declined.\n\nContinue with setup anyway?","Set up "+p.Name,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+ }
+ }
+ Log(p.Name+" setup started");
+ Open(p.Tool);
  }
  static async Task InstallPackage(Project p,Latest latest,Asset asset,string path,TextBlock status,CancellationToken cancel,bool batch){
  string id=Guid.NewGuid().ToString("N"),rootDir=Managed.Base(p.Name);

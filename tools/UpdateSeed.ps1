@@ -6,4 +6,4 @@ for($page=1;;$page++){
  if($batch.Count -lt 100){break}
 }
 if(!$repos.Count){throw 'Empty GitHub response'}
-$repos | Select-Object name,description,language,pushed_at | ConvertTo-Json -Compress | Set-Content "$PSScriptRoot\seed.json" -Encoding utf8
+$repos | Select-Object name,description,language,pushed_at | ConvertTo-Json -Compress | Set-Content "$PSScriptRoot\..\src\seed.json" -Encoding utf8

@@ -17,7 +17,7 @@ jobs:
         shell: pwsh
         run: |
           ./build.ps1
-          ./TestLayout.ps1
+          ./tests/TestLayout.ps1
           $run = Start-Process ./GCenter.exe -ArgumentList '--test' -PassThru
           if (!$run.WaitForExit(30000) -or $run.ExitCode -ne 0) { throw 'Desktop smoke test failed' }
           Get-Content check.txt -First 1
@@ -34,5 +34,6 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./TestManaged.ps1
+        run: ./tests/TestManaged.ps1
+          ./tests/TestUninstall.ps1
 

@@ -1,5 +1,5 @@
 $ErrorActionPreference='Stop'
-if(!('Packages' -as [type])){Add-Type -Path "$PSScriptRoot/Packages.cs" -CompilerOptions '/nowarn:SYSLIB0014'}
+if(!('Packages' -as [type])){Add-Type -Path "$PSScriptRoot/../src/Packages.cs" -CompilerOptions '/nowarn:SYSLIB0014'}
 foreach($project in 'Gnyida','GTalk','Ceprkac','GBrowser','Behavedr','GIDE'){
  $data=Invoke-RestMethod "https://api.github.com/repos/Gorstaks/$project/releases/latest"
  $latest=[Latest]::new()

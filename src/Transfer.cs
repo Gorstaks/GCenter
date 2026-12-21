@@ -41,13 +41,20 @@ partial class Center {
  return dialog.ShowDialog()==true?(Asset)items.SelectedItem:null;
  }
  static bool restartingApp;
- static async void Transfer(Project p,bool setup){
+ static async void Transfer(Project p,bool setup,bool silent=false){
  w.IsEnabled=false;
- try{await TransferOne(p,setup,"",null);}
+ try{await TransferOne(p,setup,"",null,false,default(CancellationToken),silent);}
  catch(Exception e){MessageBox.Show(w,e.Message,"GCenter");}
  finally{if(!restartingApp){w.IsEnabled=true;w.Activate();}}
  }
- static async Task<string> TransferOne(Project p,bool setup,string prefix,Latest checkedRelease,bool unattended=false,CancellationToken outer=default(CancellationToken)){
+ static async Task<string> TransferOne(Project p,bool setup,string prefix,Latest checkedRelease,bool unattended=false,CancellationToken outer=default(CancellationToken),bool silent=false){
+ string result;
+ try{result=await TransferCore(p,setup,prefix,checkedRelease,unattended,outer,silent);}
+ catch(Exception e){Log(p.Name+" "+(setup?"install/update":"download")+" failed: "+e.Message);throw;}
+ Log(p.Name+" "+(setup?(unattended?"automatic update":silent?"silent install/update":"install/update"):"download")+": "+result);
+ return result;
+ }
+ static async Task<string> TransferCore(Project p,bool setup,string prefix,Latest checkedRelease,bool unattended,CancellationToken outer,bool silent){
  bool batch=checkedRelease!=null;
  var cancel=CancellationTokenSource.CreateLinkedTokenSource(outer);
  var status=new TextBlock{Text="Checking GitHub release…",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(12)};
@@ -105,12 +112,19 @@ partial class Center {
  if(unattended){
  var actual=new Project{Name=p.Name};Detect(actual);
  if(actual.Installed==null||ReleaseVersions.Decision(actual.Installed,version)!="Update")return "Skipped: installation changed";
- start.Arguments="/SP- /VERYSILENT /NORESTART /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS";
+ }
+ if(unattended||silent){
+ var command=await Task.Run(()=>Managed.Silent(path,p.Name,Path.Combine(settingsDir,"silent-args.txt")));
+ if(command==null){
+ if(unattended)return "Skipped: unknown installer type";
+ throw new IOException("GCenter cannot tell how to install "+p.Name+" silently. Use Install, or add a line "+p.Name+"=arguments to "+Path.Combine(settingsDir,"silent-args.txt")+".");
+ }
+ start.FileName=command.File;start.Arguments=command.Args;
  }
  using(var process=Process.Start(start)){
  if(process==null)throw new IOException("Windows did not start setup.");
  await Task.Run(()=>process.WaitForExit());
- if(process.ExitCode!=0)throw new IOException("Installer exit code "+process.ExitCode);
+ if(process.ExitCode!=0&&process.ExitCode!=3010&&process.ExitCode!=1641)throw new IOException("Installer exit code "+process.ExitCode);
  }
  if(!batch){Scan();return "Setup finished";}
  p.Installed=p.App=null;Detect(p);ApplyRelease(p,latest);
