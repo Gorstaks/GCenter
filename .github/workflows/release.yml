@@ -70,8 +70,11 @@ jobs:
           if (Test-Path 'GCenter.exe') { throw 'Prebuilt input rejected' }
           ./build.ps1
           if (git status --porcelain -- src .github/signpath) { throw 'Version stamps are out of date; release blocked' }
-          ./tests/TestLayout.ps1
-          ./tests/TestUninstall.ps1
+          # Each test loads source with Add-Type, so each needs a fresh PowerShell process.
+          foreach ($test in 'tests/TestLayout.ps1', 'tests/TestUninstall.ps1') {
+            pwsh -NoProfile -File $test
+            if ($LASTEXITCODE -ne 0) { throw "$test failed; release blocked" }
+          }
           $v = "${{ steps.ver.outputs.version }}"
           $info = (Get-Item GCenter.exe).VersionInfo
           if ($info.ProductName -cne 'GCenter' -or $info.ProductVersion -cne "$v.0") { throw "Unexpected metadata $($info.ProductName) $($info.ProductVersion)" }
