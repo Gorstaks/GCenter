@@ -1,4 +1,8 @@
 # Changelog
+## [0.9.1] - 2026-12-21
+### Fixed
+- Installed apps registered with the version in their Windows name, such as "Gnyida 4.2.1", are now detected. Before, they showed as not installed, so Uninstall, Update and Launch installed did not appear for them. Names like "Name v1.2" and "Name 1.2 (x64)" also match. Other products that only start with the project name, such as "Name Agent", still do not.
+- Update All clears the stored uninstall command before it detects apps again.
 ## [0.9.0] - 2026-12-21
 ### Added
 - Uninstall for installer-based apps (runs the uninstaller registered with Windows) and for managed packages (deletes the managed folder and downloads).

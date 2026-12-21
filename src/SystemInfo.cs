@@ -34,7 +34,7 @@ partial class Center {
  using(var key=apps.OpenSubKey(id)){
  if(key==null)continue;
  var title=key.GetValue("DisplayName","").ToString();
- if(!title.Equals(name,StringComparison.OrdinalIgnoreCase)&&!title.StartsWith(name+" version ",StringComparison.OrdinalIgnoreCase))continue;
+ if(!Removal.TitleMatches(title,name))continue;
  string v=key.GetValue("DisplayVersion","unknown").ToString();
  if(p.Installed!=null && ReleaseVersions.Number(v)<=ReleaseVersions.Number(p.Installed))continue;
  p.Installed=v;

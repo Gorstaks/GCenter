@@ -9,7 +9,7 @@ using System.Collections.Generic;
 using System.Windows.Markup;
 using System.Reflection;
 [assembly:AssemblyProduct("GCenter")]
-[assembly:AssemblyVersion("0.9.0.0")]
+[assembly:AssemblyVersion("0.9.1.0")]
 public class Project { public Latest CheckedRelease; public DateTime CheckedAt;
  public string Name,Dir,Group,Release,Doc,Target,Action,Installed,Package,App,Status,Language,Date,Kind,Location,Tool,Uninstall;
  public string Title {get{return Name;}}

@@ -41,7 +41,7 @@ partial class Center {
  button.Content="Checking…";
  var candidates=all.Where(p=>p.Kind!="Image").ToArray();
  foreach(var p in candidates){
- p.Installed=p.App=p.Tool=p.Location=p.Package=null;
+ p.Installed=p.App=p.Tool=p.Location=p.Package=p.Uninstall=null;
  LocalVersion(p);
  if(p.Installed==null){
  if(p.Status=="Release unknown"&&p.Action!="Check release"){

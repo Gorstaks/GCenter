@@ -14,6 +14,12 @@ public static class Removal {
  file=m.Groups[1].Value;args=m.Groups[2].Value;
  return file.Length>0;
  }
+ // Matches a Windows uninstall DisplayName to a project: "Name", "Name 1.2.3", "Name version 1.2", "Name v1.2", "Name 1.2 (x64)".
+ // Other products that only start with the name, such as "Name Agent", do not match.
+ public static bool TitleMatches(string title,string name){
+ if(string.IsNullOrWhiteSpace(title)||string.IsNullOrEmpty(name))return false;
+ return Regex.IsMatch(title.Trim(),@"\A"+Regex.Escape(name)+@"(?:\s+(?:version\s+)?v?\d+(?:\.\d+)*)?(?:\s*\([^)]*\))?\z",RegexOptions.IgnoreCase);
+ }
  // True when path is strictly inside root. Used before any recursive delete.
  public static bool Inside(string root,string path){
  string r=Path.GetFullPath(root).TrimEnd('\\')+"\\",p=Path.GetFullPath(path).TrimEnd('\\')+"\\";

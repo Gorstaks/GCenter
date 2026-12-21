@@ -12,6 +12,13 @@ Check ([Removal]::Parse('MsiExec.exe /X{ABC}',[ref]$f,[ref]$a) -and $f -eq 'MsiE
 Check (-not [Removal]::Parse('',[ref]$f,[ref]$a)) 'empty'
 Check (-not [Removal]::Parse('rundll32 something',[ref]$f,[ref]$a)) 'no exe'
 
+# Installed app name matching
+foreach($t in 'Gnyida','Gnyida 4.2.1','gnyida version 4.2','Gnyida v4.2.1','Gnyida 4.2.1 (x64)','GTalk Flutter','GTalk Flutter 1.0.3'){
+ $n=if($t -like 'GTalk*'){'GTalk Flutter'}else{'Gnyida'}
+ Check ([Removal]::TitleMatches($t,$n)) "title '$t'"
+}
+foreach($t in 'Gnyida Agent','Gnyida4','GnyidaSetup','My Gnyida',''){ Check (-not [Removal]::TitleMatches($t,'Gnyida')) "reject '$t'" }
+
 # Path containment
 Check ([Removal]::Inside('C:\a\Apps','C:\a\Apps\x')) 'inside'
 Check (-not [Removal]::Inside('C:\a\Apps','C:\a\Apps')) 'root itself'
