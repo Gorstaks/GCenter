@@ -1,0 +1,139 @@
+name: Release
+# Publish an unreleased version after its exact commit passes Build & Test.
+# Only successful push builds on main may enter the publishing job.
+# Existing releases remain immutable; version.txt is the single version source.
+on:
+  workflow_run:
+    workflows: [ "Build & Test" ]
+    types: [ completed ]
+    branches: [ main ]
+  workflow_dispatch: {}   # manually retry the current branch when necessary
+permissions:
+  contents: write         # required to create tags and releases
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  release:
+    # A manual retry may only publish from main, never from an arbitrary branch.
+    if: >-
+      github.repository == 'Gorstaks/GCenter' && (
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Read version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content version.txt -Raw).Trim()
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "version.txt is not MAJOR.MINOR.PATCH: '$v'" }
+          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Release version: $v"
+      - name: Check if release already exists
+        id: exists
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v${{ steps.ver.outputs.version }}"
+          $previousPreference = $ErrorActionPreference
+          try {
+            $ErrorActionPreference = 'Continue'
+            $lookup = gh release view $tag --json tagName 2>&1 | Out-String
+            $lookupExit = $LASTEXITCODE
+          } finally {
+            $ErrorActionPreference = $previousPreference
+          }
+          if ($lookupExit -eq 0) {
+            Write-Host "Release $tag already exists - nothing to do."
+            "skip=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          } elseif ($lookup -match 'release not found|HTTP 404|Not Found') {
+            Write-Host "Release $tag does not exist - will build and publish."
+            "skip=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          } else {
+            throw "Release lookup failed (exit $lookupExit): $lookup"
+          }
+          # Actions propagates LASTEXITCODE at script exit, including a handled 404.
+          $global:LASTEXITCODE = 0
+      - name: Build and verify before packaging
+        if: steps.exists.outputs.skip == 'false'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Test-Path 'GCenter.exe') { throw 'Prebuilt input rejected' }
+          ./build.ps1
+          if (git status --porcelain -- src .github/signpath) { throw 'Version stamps are out of date; release blocked' }
+          ./tests/TestLayout.ps1
+          ./tests/TestUninstall.ps1
+          $v = "${{ steps.ver.outputs.version }}"
+          $info = (Get-Item GCenter.exe).VersionInfo
+          if ($info.ProductName -cne 'GCenter' -or $info.ProductVersion -cne "$v.0") { throw "Unexpected metadata $($info.ProductName) $($info.ProductVersion)" }
+          $run = Start-Process ./GCenter.exe -ArgumentList '--test' -PassThru
+          if (!$run.WaitForExit(30000) -or $run.ExitCode -ne 0) { throw 'Desktop smoke test failed; release blocked' }
+          $tray = Start-Process ./GCenter.exe -ArgumentList '--test-tray' -PassThru
+          if (!$tray.WaitForExit(30000) -or $tray.ExitCode -ne 0) { throw 'Tray checks failed; release blocked' }
+      # Extract the CHANGELOG section for this version as release notes.
+      - name: Extract release notes
+        if: steps.exists.outputs.skip == 'false'
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $fallback = "GCenter $v. See docs/CHANGELOG.md for details."
+          $out = "release-notes.md"
+          $lines = Get-Content docs/CHANGELOG.md
+          $start = -1
+          for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match ('^##\s*\[' + [regex]::Escape($v) + '\]')) { $start = $i; break } }
+          $text = ''
+          if ($start -ge 0) {
+            $body = New-Object System.Collections.Generic.List[string]
+            for ($j = $start + 1; $j -lt $lines.Count; $j++) {
+              if ($lines[$j] -match '^##\s*\[') { break }
+              $body.Add($lines[$j])
+            }
+            $text = ($body -join "`n").Trim()
+          }
+          if ([string]::IsNullOrWhiteSpace($text)) { $text = $fallback }
+          $notes = "## GCenter $v`n`n$text`n`n[Code signing policy](https://github.com/Gorstaks/GCenter/blob/main/SIGNING.md) · [Project documentation](https://github.com/Gorstaks/GCenter#readme)"
+          if ((Get-AuthenticodeSignature -FilePath GCenter.exe).Status -ne 'Valid') {
+            $notes += "`n`n> **Unsigned build.** GCenter.exe has no Authenticode signature. Verify it against SHA256SUMS.txt from this release before running it."
+          }
+          Set-Content -Path $out -Value $notes -Encoding UTF8
+      - name: Create GitHub release
+        if: steps.exists.outputs.skip == 'false'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $hash = (Get-FileHash -Algorithm SHA256 GCenter.exe).Hash.ToLowerInvariant()
+          "$hash  GCenter.exe" | Set-Content SHA256SUMS.txt -Encoding ascii
+          gh release create "v$v" GCenter.exe SHA256SUMS.txt `
+            --title "GCenter $v" `
+            --notes-file release-notes.md `
+            --target ${{ github.event.workflow_run.head_sha || github.sha }}
+          if ($LASTEXITCODE -ne 0) { throw 'gh release create failed' }
+      - name: Verify published artifact bytes
+        if: steps.exists.outputs.skip == 'false'
+        shell: pwsh
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $dir = Join-Path $env:RUNNER_TEMP ('gcenter-published-' + [Guid]::NewGuid().ToString('N'))
+          gh release download "v$v" --dir $dir --pattern GCenter.exe --pattern SHA256SUMS.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Published release download failed' }
+          $published = (Get-FileHash -Algorithm SHA256 "$dir/GCenter.exe").Hash.ToLowerInvariant()
+          $built = (Get-FileHash -Algorithm SHA256 GCenter.exe).Hash.ToLowerInvariant()
+          $listed = ((Get-Content "$dir/SHA256SUMS.txt" -Raw).Trim() -split '\s+')[0]
+          if ($published -ne $built -or $published -ne $listed) { throw "Published bytes differ: built $built, published $published, listed $listed" }
+          $digest = gh release view "v$v" --json assets --jq '.assets[] | select(.name=="GCenter.exe") | .digest'
+          if ($digest -ne "sha256:$published") { throw "GitHub digest $digest does not match sha256:$published" }
+          Write-Host "Verified GCenter.exe sha256:$published"

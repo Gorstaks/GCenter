@@ -42,7 +42,7 @@ jobs:
           $exe = Get-Item -LiteralPath 'GCenter.exe'
           $info = $exe.VersionInfo
           $version = $info.ProductVersion
-          if ($info.ProductName -cne 'GCenter' -or $version -cne '0.9.0.0') {
+          if ($info.ProductName -cne 'GCenter' -or $version -cne ((Get-Content version.txt -Raw).Trim() + '.0')) {
             throw "Unexpected metadata $($info.ProductName) $version. Review product and version before signing."
           }
           if ((Get-AuthenticodeSignature $exe.FullName).Status -ne 'NotSigned') { throw 'Expected an unsigned input' }

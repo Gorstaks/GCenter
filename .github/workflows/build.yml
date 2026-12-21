@@ -1,18 +1,34 @@
-name: Windows checks
+name: Build & Test
 on:
   push:
-    branches: [main]
-  workflow_dispatch:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch: {}
 permissions:
   contents: read
+# Obsolete builds should not consume runners after a newer push to the same branch/PR.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   desktop:
     runs-on: windows-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Version stamps match version.txt
+        shell: pwsh
+        run: |
+          ./build.ps1 -StampOnly
+          if (git status --porcelain -- src .github/signpath) { git diff; throw 'Version stamps are out of date. Run ./build.ps1 and commit the result.' }
+      - name: Changelog documents this version
+        shell: pwsh
+        run: |
+          $v = (Get-Content version.txt -Raw).Trim()
+          if (!(Select-String -Path docs/CHANGELOG.md -Pattern ('^##\s*\[' + [regex]::Escape($v) + '\]') -Quiet)) { throw "docs/CHANGELOG.md has no section for $v" }
       - name: Compile and verify WPF startup
         shell: pwsh
         run: |
@@ -30,10 +46,11 @@ jobs:
           Copy-Item GCenter.exe $dir
           $run = Start-Process "$dir/GCenter.exe" -ArgumentList '--test-replacement' -PassThru
           if (!$run.WaitForExit(40000) -or $run.ExitCode -ne 0) { throw 'Replacement smoke test failed' }
+      - name: Uninstall, version switching and installer detection tests
+        shell: pwsh
+        run: ./tests/TestUninstall.ps1
       - name: Verify live asset selection and package transactions
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./tests/TestManaged.ps1
-          ./tests/TestUninstall.ps1
-

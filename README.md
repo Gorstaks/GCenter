@@ -59,7 +59,11 @@ Only public Gorstaks repositories are listed. Catalog snapshots are available of
 
 ## Development
 
-Source is in src, tests in tests and catalog maintenance scripts in tools. Run build.ps1 on Windows with .NET Framework 4.8. It writes GCenter.exe to the repository root. tools\UpdateSeed.ps1 and tools\UpdateTags.ps1 refresh the bundled catalog and release inventory. tools\Catalog.ps1 regenerates Catalog.html. Optional install.ps1 copies GCenter.exe to the current user's Programs directory.
+Source is in src, tests in tests and catalog maintenance scripts in tools. Run build.ps1 on Windows with .NET Framework 4.8. It writes GCenter.exe to the repository root. version.txt is the single version source. build.ps1 stamps it into the assembly, window title and SignPath configuration (`build.ps1 -StampOnly` stamps without compiling). Add a section for the version to docs\CHANGELOG.md.
+
+## Releases
+
+Pushes and pull requests to main run **Build & Test** (version stamp and changelog checks, compile, layout, smoke, tray, replacement, uninstall and package tests). When a push passes, **Release** builds the exact commit and, if version.txt names a version with no GitHub release yet, publishes `v<version>` with GCenter.exe, SHA256SUMS.txt and the changelog section as notes. It then downloads the release and checks the bytes against the build. Existing releases are never changed. To ship a new version, bump version.txt, add its changelog section, run build.ps1, and push. The release stays unsigned until the SignPath workflow is approved. tools\UpdateSeed.ps1 and tools\UpdateTags.ps1 refresh the bundled catalog and release inventory. tools\Catalog.ps1 regenerates Catalog.html. Optional install.ps1 copies GCenter.exe to the current user's Programs directory.
 
 tests\TestLayout.ps1 checks WPF controls and version logic. tests\TestManaged.ps1 uses authenticated GitHub CLI to check the live release matrix and tests package transactions, archive path handling and rollback with temporary files. tests\TestUninstall.ps1 checks uninstall command parsing, path containment, version switching, pruning and installer detection offline. tests\TestPackages.ps1 verifies a live GIDE download and checksum mismatch rejection. Run each test in a fresh PowerShell 7 process. Windows CI additionally exercises desktop startup, tray hide and restore, the embedded hedgehog icon, temporary shortcut creation and removal, automatic update eligibility, and replacement of a running test copy.
 ## Code signing policy
