@@ -13,6 +13,7 @@ function filter(){
  }
  el('span').textContent=n+' projects · '+state;
 }
+const bundled=new Map(Array.from(box.querySelectorAll('article'),a=>[a.querySelector('a').textContent,a.querySelector('p').textContent]));
 async function refresh(){
  el('button').disabled=true;
  try{
@@ -25,6 +26,7 @@ async function refresh(){
  if(!/^[a-z0-9_][a-z0-9_.-]*$/i.test(r.name))continue;
  const card=document.createElement('article'),url='https://github.com/Gorstaks/'+r.name;
  function add(tag,text,href){const e=document.createElement(tag);e.textContent=text;if(href)e.href=href;card.append(e)}
+ if(!r.description||/(?:,|\s(?:in|with|and|the|of|for|to))\s*$/.test(r.description))r.description=bundled.get(r.name)||r.description;
  add('a',r.name,url);add('p',r.description||'');add('a','Releases and downloads ↗',url+'/releases');next.append(card);
  }
  if(rows.length<100)break;

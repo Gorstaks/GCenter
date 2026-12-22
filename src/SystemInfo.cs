@@ -34,9 +34,11 @@ partial class Center {
  using(var key=apps.OpenSubKey(id)){
  if(key==null)continue;
  var title=key.GetValue("DisplayName","").ToString();
- if(!Removal.TitleMatches(title,name))continue;
+ if(!Removal.TitleMatches(title,name)&&!Removal.TitleMatches(title,p.Name))continue;
+ if(p.Kind!=null&&p.Kind!="Setup"&&!System.Text.RegularExpressions.Regex.IsMatch(key.GetValue("Publisher","").ToString(),@"^Gorstaks?\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase))continue;
  string v=key.GetValue("DisplayVersion","unknown").ToString();
- if(p.Installed!=null && ReleaseVersions.Number(v)<=ReleaseVersions.Number(p.Installed))continue;
+ if(string.IsNullOrWhiteSpace(v))v="unknown";
+ if(p.Installed!=null && (ReleaseVersions.Number(v)==null||ReleaseVersions.Number(v)<=ReleaseVersions.Number(p.Installed)))continue;
  p.Installed=v;
  p.Uninstall=key.GetValue("UninstallString") as string;
  string location=key.GetValue("InstallLocation","").ToString().Trim('"');
@@ -47,7 +49,7 @@ partial class Center {
  }}}
  }catch(UnauthorizedAccessException){}catch(System.Security.SecurityException){}catch(IOException){}
  }
- p.Status="Release unknown";
+ p.Status=p.Installed==null?"Release unknown":"Installed";
  p.Action=p.Target!=null&&(p.Status=="Install"||p.Status=="Update")?p.Status:null;
  }
 }

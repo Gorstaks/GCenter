@@ -13,8 +13,8 @@
 <article><a href='https://github.com/Gorstaks/GBrowser'>GBrowser</a><p>Privacy-first Python/PyQt6 web browser.</p><a href='https://github.com/Gorstaks/GBrowser/releases'>Releases and downloads &#8599;</a></article>
 <article><a href='https://github.com/Gorstaks/GCenter'>GCenter</a><p>Windows desktop catalog and verified GitHub release downloads for Gorstaks projects</p><a href='https://github.com/Gorstaks/GCenter/releases'>Releases and downloads &#8599;</a></article>
 <article><a href='https://github.com/Gorstaks/GIDE'>GIDE</a><p>Fully local AI coding assistant for Windows. llama.cpp + Qwen3, no cloud.</p><a href='https://github.com/Gorstaks/GIDE/releases'>Releases and downloads &#8599;</a></article>
-<article><a href='https://github.com/Gorstaks/Gnyida'>Gnyida</a><p>Userland endpoint detection and response (EDR) for Windows. Gnyida runs entirely in</p><a href='https://github.com/Gorstaks/Gnyida/releases'>Releases and downloads &#8599;</a></article>
-<article><a href='https://github.com/Gorstaks/GorstakOS'>GorstakOS</a><p>An Arch-based rolling desktop with CachyOS kernels, a lightweight labwc session,</p><a href='https://github.com/Gorstaks/GorstakOS/releases'>Releases and downloads &#8599;</a></article>
+<article><a href='https://github.com/Gorstaks/Gnyida'>Gnyida</a><p>Gnyida monitors Windows for threats such as ransomware and process injection. It combines real-time system events with behavioral rules and offline machine learning to detect attacks without a kernel driver.</p><a href='https://github.com/Gorstaks/Gnyida/releases'>Releases and downloads &#8599;</a></article>
+<article><a href='https://github.com/Gorstaks/GorstakOS'>GorstakOS</a><p>GorstakOS is an Arch Linux desktop that automatically installs kernel, driver and security updates and restarts overnight to apply them.</p><a href='https://github.com/Gorstaks/GorstakOS/releases'>Releases and downloads &#8599;</a></article>
 <article><a href='https://github.com/Gorstaks/GorstaksAI'>GorstaksAI</a><p>In-browser LLM chat via WebGPU. No cloud, no API keys.</p><a href='https://github.com/Gorstaks/GorstaksAI/releases'>Releases and downloads &#8599;</a></article>
 <article><a href='https://github.com/Gorstaks/gorstakssite'>gorstakssite</a><p>Static portfolio site for Gorstak&#39;s GitHub projects.</p><a href='https://github.com/Gorstaks/gorstakssite/releases'>Releases and downloads &#8599;</a></article>
 <article><a href='https://github.com/Gorstaks/GPrep'>GPrep</a><p>Windows post-install optimizer and bulk app installer via Winget.</p><a href='https://github.com/Gorstaks/GPrep/releases'>Releases and downloads &#8599;</a></article>
@@ -59,6 +59,7 @@ function filter(){
  }
  el('span').textContent=n+' projects · '+state;
 }
+const bundled=new Map(Array.from(box.querySelectorAll('article'),a=>[a.querySelector('a').textContent,a.querySelector('p').textContent]));
 async function refresh(){
  el('button').disabled=true;
  try{
@@ -71,6 +72,7 @@ async function refresh(){
  if(!/^[a-z0-9_][a-z0-9_.-]*$/i.test(r.name))continue;
  const card=document.createElement('article'),url='https://github.com/Gorstaks/'+r.name;
  function add(tag,text,href){const e=document.createElement(tag);e.textContent=text;if(href)e.href=href;card.append(e)}
+ if(!r.description||/(?:,|\s(?:in|with|and|the|of|for|to))\s*$/.test(r.description))r.description=bundled.get(r.name)||r.description;
  add('a',r.name,url);add('p',r.description||'');add('a','Releases and downloads ↗',url+'/releases');next.append(card);
  }
  if(rows.length<100)break;

@@ -9,11 +9,12 @@ using System.Collections.Generic;
 using System.Windows.Markup;
 using System.Reflection;
 [assembly:AssemblyProduct("GCenter")]
-[assembly:AssemblyVersion("0.9.2.0")]
+[assembly:AssemblyVersion("0.9.3.0")]
 public class Project { public Latest CheckedRelease; public DateTime CheckedAt;
- public string Name,Dir,Group,Release,Doc,Target,Action,Installed,Package,App,Status,Language,Date,Kind,Location,Tool,Uninstall;
+ public string Bundled,Name,Dir,Group,Release,Target,Action,Installed,Package,App,Status,Language,Date,Kind,Location,Tool,Uninstall;
+ public string Doc {get;set;}
  public string Title {get{return Name;}}
- public string Info {get{return (Status??Action??Group)+"   ·   "+Language;}}
+ public string Info {get{return (Installed==null?(Status??Action??Group):"Installed "+Installed+(Status=="Update"?" · Update":""))+(Package!=null?" · GitHub "+Package:Bundled!=null?" · Bundled "+Bundled:" · "+Language);}}
 }
 partial class Center {
  static Window w;
@@ -46,7 +47,7 @@ partial class Center {
  var p=Current;Get<Grid>("Detail").Visibility=p==null?Visibility.Hidden:Visibility.Visible;if(p==null)return;
  Get<TextBlock>("Category").Text=p.Group.ToUpperInvariant();
  Get<TextBlock>("Heading").Text=p.Name;
- Get<TextBlock>("VersionLabel").Text=p.Language+"   /   Last push "+p.Date+(p.Status==null?"": "\n"+(p.Kind=="Package"||p.Kind=="System tool"?"Package: ":"Installed: ")+(p.Installed??"not detected")+"    /    GitHub: "+(p.Package??"unknown"));
+ Get<TextBlock>("VersionLabel").Text=p.Language+"   /   Last push "+p.Date+(p.Kind=="Image"?"":"\n"+(p.Location!=null?"Managed: ":"Installed: ")+(p.Installed??"not detected"))+(p.Package!=null?"    /    GitHub: "+p.Package:p.Bundled!=null?"    /    Bundled tag: "+p.Bundled:"    /    Release unknown");
  Btn("Files").Visibility=p.Location==null?Visibility.Collapsed:Visibility.Visible;
  Btn("Tool").Visibility=p.Tool==null?Visibility.Collapsed:Visibility.Visible;
  Btn("InstalledApp").Visibility=p.App==null?Visibility.Collapsed:Visibility.Visible;
@@ -56,7 +57,7 @@ partial class Center {
  ManagedButtons(p);
  Btn("Remove").Visibility=CanUninstall(p)?Visibility.Visible:Visibility.Collapsed;
  Btn("Pin").Content=pinned.Contains(p.Name)?"Unpin":"Pin";
- var box=Get<TextBox>("Preview");box.Text=(p.Kind=="System tool"?"Package updates replace the managed files. Use Run setup separately to apply system changes.\n\n":p.Kind=="Package"?"Package installation stores the files without applying scripts or system settings.\n\n":"")+(string.IsNullOrWhiteSpace(p.Doc)?"Open the README on GitHub for project details.":p.Doc);box.ScrollToHome();
+ var box=Get<TextBox>("Preview");box.Text=(string.IsNullOrWhiteSpace(p.Doc)?"Open the README on GitHub for project details.":p.Doc)+(p.Installed!=null&&p.Location==null&&p.Kind!="Setup"&&p.Kind!="Self"?"\n\nWindows installation. Use the project installer for updates.":p.Kind=="System tool"?"\n\n"+"Package updates replace the managed files. Use Run setup separately to apply system changes.\n\n":p.Kind=="Package"?"\n\nPackage installation stores the files without applying scripts or system settings.\n\n":"");box.ScrollToHome();
  }
  static void Bind(string name,Action<Project> a){Btn(name).Click+=(s,e)=>{try{if(Current!=null)a(Current);}catch(Exception ex){MessageBox.Show(w,ex.Message,"GCenter");}};}
  static void Open(string path){Process.Start(new ProcessStartInfo(path){UseShellExecute=true});}
@@ -92,6 +93,10 @@ partial class Center {
  if(args.Contains("--test")){if(!TestQueue())return 6;
  if(ReleaseVersions.Decision("1.2","1.2.0")!="Current"||ReleaseVersions.Decision("1.9","1.10")!="Update"||ReleaseVersions.Decision("2.0","1.9")!="Newer installed"||ReleaseVersions.Decision("unknown","1.1")!="Review")return 4; w.Show(); Monitor(); w.Measure(new Size(1080,720));w.Arrange(new Rect(0,0,1080,720));
  search.Text="benchmark";if(list.Items.Count!=1||Current.Name!="Benchmark")return 2;
+ if(string.IsNullOrWhiteSpace(Current.Doc)||!Get<TextBox>("Preview").Text.StartsWith(Current.Doc)||Current.Bundled==null||!Get<TextBlock>("VersionLabel").Text.Contains(Current.Bundled))return 7;
+ if(all.Any(p=>p.Installed!=null&&!p.Info.Contains("Installed "+p.Installed)))return 8;
+ search.Text="Gnyida";
+ if(Current==null||!Get<TextBox>("Preview").Text.StartsWith(Current.Doc)||Current.Doc.TrimEnd().EndsWith("entirely in"))return 9;
  search.Clear();groups.SelectedIndex=2;
  File.WriteAllLines("check.txt",new[]{Get<TextBlock>("Stats").Text}.Concat(all.Select(p=>p.Name+" "+p.Group+" "+p.Action+" "+p.Package+" "+p.Target)));
  w.Close();return list.Items.Count==all.Count(p=>p.Action!=null||p.App!=null)?0:3;}

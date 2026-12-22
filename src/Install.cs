@@ -24,10 +24,13 @@ partial class Center {
  if(p.Name=="Hrvatski"&&File.Exists(Path.Combine(p.Location,"setup.exe")))p.Tool=Path.Combine(p.Location,"setup.exe");
  }
  }catch(IOException){}catch(UnauthorizedAccessException){}
+ if(p.Location==null&&(p.Kind=="System tool"||p.Kind=="Portable"||p.Name=="TrimKit"))Detect(p);
  }
  static void ApplyRelease(Project p,Latest latest){
  p.Package=latest.tag_name.TrimStart('v','V');
  p.Action=null;
+ // A Windows installation cannot be upgraded by replacing a managed ZIP or portable file.
+ if(p.Installed!=null&&p.Location==null&&p.Kind!="Setup"&&p.Kind!="Self"){p.Status="Manual";return;}
  if(ReleaseVersions.Number(p.Package)==null||Managed.Pick(p.Name,latest)==null){p.Status="Manual";return;}
  p.Status=ReleaseVersions.Decision(p.Installed,p.Package);
  if(p.Status=="Update"||p.Status=="Install"){

@@ -1,4 +1,9 @@
 # Changelog
+## [0.9.3] - 2026-12-22
+### Fixed
+- Show project descriptions in the list and keep complete Gnyida and GorstakOS descriptions after refresh.
+- Distinguish installed versions, bundled tags and checked GitHub releases. Refresh also rescans local installations when offline.
+- Recognize additional Windows installations including Gorstak-published Sentinel and TrimKit. Use the original installer to update these external copies.
 ## [0.9.2] - 2026-12-21
 ### Fixed
 - Self-update no longer fails with "being used by another process" when an antivirus or EDR scans the new GCenter executable. GCenter waits up to about 15 seconds for the file to be released before it verifies, renames and starts the new build.
