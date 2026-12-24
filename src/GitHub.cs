@@ -4,6 +4,7 @@ using System.Net;
 using System.Linq;
 using System.Reflection;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 using System.Threading.Tasks;
 using System.Windows.Controls;
@@ -60,14 +61,50 @@ partial class Center {
  throw;
  }
  }
- static Repo[] Download(){
- var repos=new List<Repo>();
- for(int page=1;;page++){
- var batch=Fetch<Repo[]>("users/Gorstaks/repos?per_page=100&page="+page);
- repos.AddRange(batch);if(batch.Length<100)break;
+ static string GetText(string url){
+ var req=(HttpWebRequest)WebRequest.Create(url);
+ req.UserAgent="GCenter/0.5";req.Timeout=12000;req.ReadWriteTimeout=12000;
+ using(var response=req.GetResponse())
+ using(var reader=new StreamReader(response.GetResponseStream()))
+ return reader.ReadToEnd();
  }
- if(repos.Count==0)throw new IOException("Empty catalog");
- return repos.ToArray();
+ // The catalog ships in this repo and is served by GitHub's CDN - no API quota needed.
+ // Regenerate catalog.json when projects are added or renamed.
+ static Repo[] Download(){
+ var repos=new JavaScriptSerializer().Deserialize<Repo[]>(GetText("https://raw.githubusercontent.com/Gorstaks/GCenter/main/catalog.json"));
+ if(repos==null||repos.Length==0)throw new IOException("Empty catalog");
+ return repos;
+ }
+ // Update checks avoid the rate-limited API. The /releases/latest redirect exposes the
+ // tag, the expanded_assets page lists the files, and SHA256SUMS.txt (when the release
+ // publishes one) provides the digests Packages.Verify enforces. A release without a
+ // sums file falls back to one API call per app per check window.
+ static Latest LatestRelease(string name){
+ string tag=null;
+ var head=(HttpWebRequest)WebRequest.Create("https://github.com/Gorstaks/"+name+"/releases/latest");
+ head.UserAgent="GCenter/0.5";head.Timeout=12000;head.ReadWriteTimeout=12000;head.AllowAutoRedirect=false;
+ using(var resp=head.GetResponse()){
+ var loc=resp.Headers["Location"];
+ if(loc!=null)tag=loc.Substring(loc.LastIndexOf('/')+1);
+ }
+ if(string.IsNullOrEmpty(tag))throw new IOException("No latest release for "+name);
+ var byName=new Dictionary<string,Asset>(StringComparer.Ordinal);
+ foreach(Match m in Regex.Matches(GetText("https://github.com/Gorstaks/"+name+"/releases/expanded_assets/"+Uri.EscapeDataString(tag)),
+ "/Gorstaks/"+Regex.Escape(name)+"/releases/download/"+Regex.Escape(tag)+"/([^\"?#]+)")){
+ var file=m.Groups[1].Value;
+ if(!byName.ContainsKey(file))byName[file]=new Asset{name=file,browser_download_url="https://github.com/Gorstaks/"+name+"/releases/download/"+tag+"/"+file};
+ }
+ try{
+ foreach(var line in GetText("https://github.com/Gorstaks/"+name+"/releases/download/"+Uri.EscapeDataString(tag)+"/SHA256SUMS.txt").Split('\n')){
+ var parts=line.Trim().Split(new[]{"  "," "},StringSplitOptions.RemoveEmptyEntries);
+ Asset a;
+ if(parts.Length==2&&parts[0].Length==64&&byName.TryGetValue(parts[1].TrimStart('*'),out a))a.digest="sha256:"+parts[0].ToLowerInvariant();
+ }
+ }catch(WebException){}catch(IOException){}
+ var latest=new Latest{tag_name=tag,assets=byName.Values.ToArray()};
+ if(latest.assets.Length==0||latest.assets.Any(a=>string.IsNullOrEmpty(a.digest)))
+ return Fetch<Latest>("repos/Gorstaks/"+name+"/releases/latest");
+ return latest;
  }
  static void Populate(Repo[] repos,string state){
  Dictionary<string,string> tags;
@@ -118,7 +155,7 @@ partial class Center {
  foreach(var p in all.Where(v=>v.Installed!=null||v==Current).OrderByDescending(v=>v.Kind=="Self").ToArray()){
  try{
  if(backgroundBusy&&backgroundCancel.IsCancellationRequested)return true;
- var latest=await Task.Run(()=>Fetch<Latest>("repos/Gorstaks/"+p.Name+"/releases/latest"));
+ var latest=await Task.Run(()=>LatestRelease(p.Name));
  p.CheckedRelease=latest;p.CheckedAt=DateTime.UtcNow;ApplyRelease(p,latest);
  }catch(Exception){if(p.Kind!="Image"){p.Status="Release unknown";p.Action="Retry check";}}
  }

@@ -1,4 +1,9 @@
 # Changelog
+## [0.9.4] - 2026-12-24
+### Changed
+- Update checks and the project catalog no longer depend on the rate-limited GitHub API. The catalog loads from `catalog.json` over GitHub's CDN, release tags come from the `/releases/latest` redirect, file lists from the expanded assets page, and SHA-256 digests from the release's `SHA256SUMS.txt`. Releases without a sums file fall back to one API call per app per check window.
+- Update checks are throttled to once every 6 hours; the cached catalog is served between checks.
+- `GH_TOKEN` (or `GITHUB_TOKEN`) authenticates the remaining API calls when set, and ETag conditional requests make repeat calls free.
 ## [0.9.3] - 2026-12-22
 ### Fixed
 - Show project descriptions in the list and keep complete Gnyida and GorstakOS descriptions after refresh.

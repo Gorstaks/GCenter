@@ -11,7 +11,9 @@ public class Asset {
  public long size;
  public override string ToString(){return name+"   ("+(size/1048576d).ToString("0.##")+" MB)";}
  public bool Valid(string project){
- return Regex.IsMatch(name??"",@"\A[A-Za-z0-9_][A-Za-z0-9._+-]*\z") && size>0 &&
+ // Size may be unknown when the metadata came from the release page instead of the
+ // API; the SHA-256 digest remains mandatory and is the integrity check.
+ return Regex.IsMatch(name??"",@"\A[A-Za-z0-9_][A-Za-z0-9._+-]*\z") && size>=0 &&
  Regex.IsMatch(digest??"",@"\Asha256:[a-f0-9]{64}\z") &&
  Regex.IsMatch(browser_download_url??"",@"\Ahttps://github\.com/Gorstaks/"+Regex.Escape(project)+@"/releases/download/[^/?#]+/"+Regex.Escape(name)+@"\z");
  }
@@ -36,7 +38,7 @@ public static class Packages {
  public static void Verify(string path,Asset asset){
  using(var file=File.OpenRead(path))
  using(var sha=SHA256.Create()){
- if(file.Length!=asset.size||"sha256:"+BitConverter.ToString(sha.ComputeHash(file)).Replace("-","").ToLowerInvariant()!=asset.digest)
+ if((asset.size>0&&file.Length!=asset.size)||"sha256:"+BitConverter.ToString(sha.ComputeHash(file)).Replace("-","").ToLowerInvariant()!=asset.digest)
  throw new InvalidDataException("Release size or SHA-256 mismatch.");
  }
  }
@@ -52,13 +54,13 @@ public static class Packages {
  using(var output=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
  string host=response.ResponseUri.Host;
  if(response.ResponseUri.Scheme!="https"||(host!="github.com"&&!host.EndsWith(".githubusercontent.com",StringComparison.OrdinalIgnoreCase)))throw new InvalidDataException("Unexpected release host.");
+ long expected=asset.size>0?asset.size:response.ContentLength;
  byte[] buffer=new byte[81920];int count,last=-1;long total=0;
  while((count=source.Read(buffer,0,buffer.Length))>0){
  cancel.ThrowIfCancellationRequested();
- total+=count;if(total>asset.size)throw new InvalidDataException("Release size mismatch.");
+ total+=count;if(asset.size>0&&total>asset.size)throw new InvalidDataException("Release size mismatch.");
  output.Write(buffer,0,count);
- int percent=(int)(100d*total/asset.size);
- if(percent!=last&&progress!=null){progress(percent);last=percent;}
+ if(expected>0){int percent=(int)(100d*total/expected);if(percent!=last&&progress!=null){progress(percent);last=percent;}}
  }}
  Verify(tmp,asset);
  cancel.ThrowIfCancellationRequested();
