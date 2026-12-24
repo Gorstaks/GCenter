@@ -10,7 +10,7 @@ public static class Managed {
  case "GCenter":return "Self";
  case "GTalk":case "Ceprkac":case "Gnyida":case "GBrowser":case "GIDE":case "Behavedr":return "Setup";
  case "DriversGet":case "Benchmark":case "Harmony":case "GVPN":return "Portable";
- case "Sentinel":case "SentinelTwo":case "Guardian":case "ScriptKiddieShield":case "NanoAV":case "PasswordRotator":return "System tool";
+ case "Sentinel":case "SentinelTwo":case "Guardian":case "ScriptKiddieShield":case "NanoAV":case "PasswordRotator":case "GGuard":return "System tool";
  case "GorstakOS":return "Image";
  default:return "Package";
  }
