@@ -12,12 +12,41 @@ public class Repo {public string name,description,language,pushed_at;}
 
 partial class Center {
  static string cache=Path.Combine(Path.GetDirectoryName(pins),"github.json");
+ static string authToken;
+ static readonly Dictionary<string,string[]> etags=new Dictionary<string,string[]>();
+ // A token raises the API quota from 60/hour per IP to 5000/hour per user. Set GH_TOKEN
+ // (or GITHUB_TOKEN) in the environment; without one the calls stay anonymous.
+ static string Token(){
+ if(authToken==null){
+ authToken=(Environment.GetEnvironmentVariable("GH_TOKEN")??"").Trim();
+ if(authToken.Length==0)authToken=(Environment.GetEnvironmentVariable("GITHUB_TOKEN")??"").Trim();
+ }
+ return authToken;
+ }
  static T Fetch<T>(string endpoint){
  var req=(HttpWebRequest)WebRequest.Create("https://api.github.com/"+endpoint);
  req.UserAgent="GCenter/0.5";req.Timeout=12000;req.ReadWriteTimeout=12000;
+ if(Token().Length>0)req.Headers["Authorization"]="Bearer "+Token();
+ // Conditional requests: a 304 answer does not count against the rate limit, so repeat
+ // update checks are free. ETags live for the session; the repo list cache (github.json)
+ // already covers restarts.
+ string[] prior=null;
+ etags.TryGetValue(endpoint,out prior);
+ if(prior!=null&&prior[0].Length>0)req.Headers["If-None-Match"]=prior[0];
+ try{
  using(var response=req.GetResponse())
- using(var reader=new StreamReader(response.GetResponseStream()))
- return new JavaScriptSerializer().Deserialize<T>(reader.ReadToEnd());
+ using(var reader=new StreamReader(response.GetResponseStream())){
+ var body=reader.ReadToEnd();
+ var etag=response.Headers["ETag"];
+ if(!string.IsNullOrEmpty(etag))etags[endpoint]=new[]{etag,body};
+ return new JavaScriptSerializer().Deserialize<T>(body);
+ }
+ }catch(WebException we){
+ var resp=we.Response as HttpWebResponse;
+ if(resp!=null&&resp.StatusCode==HttpStatusCode.NotModified&&prior!=null)
+ return new JavaScriptSerializer().Deserialize<T>(prior[1]);
+ throw;
+ }
  }
  static Repo[] Download(){
  var repos=new List<Repo>();
