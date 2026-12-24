@@ -9,7 +9,7 @@ using System.Web.Script.Serialization;
 using System.Threading.Tasks;
 using System.Windows.Controls;
 
-public class Repo {public string name,description,language,pushed_at;}
+public class Repo {public string name,description,language,pushed_at;public string[] topics;}
 
 partial class Center {
  static string cache=Path.Combine(Path.GetDirectoryName(pins),"github.json");
@@ -117,7 +117,8 @@ partial class Center {
  foreach(var r in repos.OrderBy(x=>x.name)){
  if(!System.Text.RegularExpressions.Regex.IsMatch(r.name,@"^[A-Za-z0-9_][A-Za-z0-9_.-]*$"))continue;
  var p=new Project{Name=r.name,Dir="https://github.com/Gorstaks/"+r.name,Doc=r.description,Language=r.language??"Repository",Date=(r.pushed_at??"").Split('T')[0]};
- p.Group=(categories.FirstOrDefault(c=>In(c,p.Name))??"Other").Split(' ')[0];
+ p.Topics=r.topics;
+ p.Group=GroupOf(r);
  Repo fallback;
  if(defaults.TryGetValue(p.Name,out fallback)&&(string.IsNullOrWhiteSpace(p.Doc)||
  System.Text.RegularExpressions.Regex.IsMatch(p.Doc,@"(?:,|\s(?:in|with|and|the|of|for|to))\s*$")))p.Doc=fallback.description;

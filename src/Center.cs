@@ -9,9 +9,10 @@ using System.Collections.Generic;
 using System.Windows.Markup;
 using System.Reflection;
 [assembly:AssemblyProduct("GCenter")]
-[assembly:AssemblyVersion("0.9.4.0")]
+[assembly:AssemblyVersion("0.1.5.0")]
 public class Project { public Latest CheckedRelease; public DateTime CheckedAt;
  public string Bundled,Name,Dir,Group,Release,Target,Action,Installed,Package,App,Status,Language,Date,Kind,Location,Tool,Uninstall;
+ public string[] Topics;
  public string Doc {get;set;}
  public string Title {get{return Name;}}
  public string Info {get{return (Installed==null?(Status??Action??Group):"Installed "+Installed+(Status=="Update"?" · Update":""))+(Package!=null?" · GitHub "+Package:Bundled!=null?" · Bundled "+Bundled:" · "+Language);}}
@@ -26,14 +27,23 @@ partial class Center {
  static string root=Environment.SystemDirectory;
  static string pins=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GCenter","pins.txt");
  static HashSet<string> pinned=new HashSet<string>();
- static string[] categories={
- "Deployment GPrep GSecurity TrimKit Debloat DriversGet GS Provisioning INF Policies Registry GorstakOS",
- "Security Behavedr Gnyida Guardian NanoAV PasswordRotator ScriptKiddieShield Sentinel SentinelTwo Troll",
- "Networking GVPN PiHole Pac GSecurity-Ad-Shield",
- "Applications GCenter Ceprkac GBrowser GIDE GTalk Harmony FTTS GorstaksAI",
- "Utilities Benchmark RamCleaner Rainmeter Infinity Hrvatski",
- "Development AutoHotkey Batch C Html Powershell Python",
- "Other Notes Love4Free gorstakssite news-portal"};
+ // Group tabs come from each repository's GitHub topics (see catalog.json), not from a
+ // hardcoded membership list. The first matching keyword in this ordered table wins;
+ // repos with no match land in Other. Kind (Setup/Portable/System tool/Package/Image)
+ // likewise reads the installer/portable/system-tool/disk-image/package topics (Managed.Kind).
+ static readonly string[][] groupTopics={
+ new[]{"Deployment","deployment","provisioning","autounattend","wim","dism","debloat","oem","drivers","lgpo","group-policy","baseline","registry","inf","winget"},
+ new[]{"Security","security","edr","hardening","antivirus","threat-detection","intrusion-detection","firewall"},
+ new[]{"Networking","networking","vpn","pihole","adblock","proxy","pac","network"},
+ new[]{"Utilities","benchmark","memory","ram","rainmeter","widgets","keyboard-layout","croatian","infinity-engine","baldurs-gate","game-mod","optimization","utilities","skins","desktop-customization","performance","diagnostics"},
+ new[]{"Applications","browser","audio","messenger","football","ai","llm","local-llm","webllm","coding-assistant","package-manager","software-updater"},
+ new[]{"Development","development","autohotkey","batch","c","html","scoop","scripts","tools"},
+ };
+ static string GroupOf(Repo r){
+ if(r.topics==null)return "Other";
+ foreach(var g in groupTopics)for(int i=1;i<g.Length;i++)if(r.topics.Contains(g[i]))return g[0];
+ return "Other";
+ }
  static Project Current {get{return list.SelectedItem as Project;}}
  static bool In(string names,string n){return names.Split(' ').Contains(n);}
  static void Filter(){
@@ -67,7 +77,7 @@ partial class Center {
  groups=Get<ListBox>("Groups");list=Get<ListBox>("Projects");search=Get<TextBox>("Search");
  Get<TextBlock>("Host").Text="github.com/Gorstaks"+"   /   "+Environment.ProcessorCount+" logical CPUs";
  try{if(File.Exists(pins))pinned.UnionWith(File.ReadAllLines(pins));}catch(IOException){}catch(UnauthorizedAccessException){}
- groups.ItemsSource=new[]{"All projects","Pinned","Quick actions","Installed","Updates"}.Concat(categories.Select(c=>c.Split(' ')[0])).ToArray();groups.SelectedIndex=0;
+ groups.ItemsSource=new[]{"All projects","Pinned","Quick actions","Installed","Updates"}.Concat(groupTopics.Select(g=>g[0])).Concat(new[]{"Other"}).ToArray();groups.SelectedIndex=0;
  groups.SelectionChanged+=(s,e)=>Filter();search.TextChanged+=(s,e)=>Filter();list.SelectionChanged+=(s,e)=>Show();
  w.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.F&&Keyboard.Modifiers==ModifierKeys.Control){search.Focus();search.SelectAll();}};
  Btn("UpdateAll").Click+=(s,e)=>UpdateAll(); Btn("Refresh").Click+=(s,e)=>Scan();

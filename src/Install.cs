@@ -10,7 +10,7 @@ using System.Windows.Controls;
 
 partial class Center {
  static void LocalVersion(Project p){
- p.Kind=Managed.Kind(p.Name);
+ p.Kind=Managed.Kind(p.Name,p.Topics);
  if(p.Kind=="Setup"){Detect(p);return;}
  if(p.Kind=="Image")return;
  p.Status="Release unknown";

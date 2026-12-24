@@ -5,7 +5,19 @@ using System.Linq;
 using System.Text.RegularExpressions;
 
 public static class Managed {
- public static string Kind(string name){
+ public static string Kind(string name){return Kind(name,null);}
+ // Install kind comes from the repository's topics when present: installer, portable,
+ // system-tool, disk-image or package. The name switch remains as a fallback for
+ // catalogs without topics.
+ public static string Kind(string name,string[] topics){
+ if(name=="GCenter")return "Self";
+ if(topics!=null){
+ if(topics.Contains("installer"))return "Setup";
+ if(topics.Contains("portable"))return "Portable";
+ if(topics.Contains("system-tool"))return "System tool";
+ if(topics.Contains("disk-image"))return "Image";
+ if(topics.Contains("package"))return "Package";
+ }
  switch(name){
  case "GCenter":return "Self";
  case "GTalk":case "Ceprkac":case "Gnyida":case "GBrowser":case "GIDE":case "Behavedr":return "Setup";

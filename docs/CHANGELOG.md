@@ -1,4 +1,9 @@
 # Changelog
+## [0.1.5] - 2026-12-24
+### Changed
+- Category tabs (Security, Networking, ...) and install kinds (Setup, Portable, System tool, ...) now derive from each repository's GitHub topics instead of hardcoded project lists. Repos without matching topics land in Other.
+- GGuard appears under Security and installs from its exe release; scoop-bucket is listed under Development.
+- Version numbering corrected: the 0.9.x releases were really 0.1.0-0.1.4, so this release is 0.1.5. Builds running 0.9.x do not auto-update to 0.1.5 (downgrade protection); install 0.1.5 once manually.
 ## [0.9.4] - 2026-12-24
 ### Changed
 - Update checks and the project catalog no longer depend on the rate-limited GitHub API. The catalog loads from `catalog.json` over GitHub's CDN, release tags come from the `/releases/latest` redirect, file lists from the expanded assets page, and SHA-256 digests from the release's `SHA256SUMS.txt`. Releases without a sums file fall back to one API call per app per check window.
