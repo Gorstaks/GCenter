@@ -1,4 +1,7 @@
 # Changelog
+## [0.1.6] - 2026-12-24
+### Fixed
+- A cache written by 0.9.x (no repository topics) is no longer served by the throttled update check. It grouped every project into Other and left the category tabs empty. The bundled seed catalog now carries topics as well, so offline grouping matches the live catalog.
 ## [0.1.5] - 2026-12-24
 ### Changed
 - Category tabs (Security, Networking, ...) and install kinds (Setup, Portable, System tool, ...) now derive from each repository's GitHub topics instead of hardcoded project lists. Repos without matching topics land in Other.

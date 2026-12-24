@@ -22,7 +22,11 @@ partial class Center {
  try{
  if(!File.Exists(stamp)||!File.Exists(cache))return false;
  var t=DateTime.Parse(File.ReadAllText(stamp).Trim(),System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.RoundtripKind);
- return DateTime.UtcNow-t<CheckEvery;
+ if(DateTime.UtcNow-t>=CheckEvery)return false;
+ // A cache written before topics were added (0.9.x) groups every project into
+ // Other and leaves the tabs empty; treat it as stale so a fresh catalog is fetched.
+ var saved=new JavaScriptSerializer().Deserialize<Repo[]>(File.ReadAllText(cache));
+ return saved!=null&&saved.Length>0&&saved[0].topics!=null;
  }catch(Exception){return false;}
  }
  static string authToken;
