@@ -12,6 +12,18 @@ public class Repo {public string name,description,language,pushed_at;}
 
 partial class Center {
  static string cache=Path.Combine(Path.GetDirectoryName(pins),"github.json");
+ static string stamp=Path.Combine(Path.GetDirectoryName(pins),"github.stamp");
+ // Anonymous API quota is 60/hour per IP and a refresh costs one call per installed app,
+ // so update checks are throttled: a successful refresh stamps github.stamp and within
+ // CheckEvery the cached catalog is served instead of calling the API again.
+ static readonly TimeSpan CheckEvery=TimeSpan.FromHours(6);
+ static bool Throttled(){
+ try{
+ if(!File.Exists(stamp)||!File.Exists(cache))return false;
+ var t=DateTime.Parse(File.ReadAllText(stamp).Trim(),System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.RoundtripKind);
+ return DateTime.UtcNow-t<CheckEvery;
+ }catch(Exception){return false;}
+ }
  static string authToken;
  static readonly Dictionary<string,string[]> etags=new Dictionary<string,string[]>();
  // A token raises the API quota from 60/hour per IP to 5000/hour per user. Set GH_TOKEN
@@ -94,11 +106,15 @@ partial class Center {
  static async void Scan(){if(backgroundBusy)return;Seed();try{await RefreshCatalog();}finally{Btn("UpdateAll").IsEnabled=true;Btn("Refresh").IsEnabled=true;}}
  static async Task<bool> RefreshCatalog(){
  Btn("UpdateAll").IsEnabled=false;Btn("Refresh").IsEnabled=false;
+ if(Throttled()){
+ Get<TextBlock>("Stats").Text=all.Count+" projects   /   Cached (update checks limited to every 6 hours)";
+ return true;
+ }
  Get<TextBlock>("Stats").Text=all.Count+" projects   /   Syncing";
  try{
  var repos=await Task.Run(()=>Download());
  Populate(repos,"GitHub");
- try{Directory.CreateDirectory(Path.GetDirectoryName(cache));File.WriteAllText(cache,new JavaScriptSerializer().Serialize(repos));}catch(Exception){}
+ try{Directory.CreateDirectory(Path.GetDirectoryName(cache));File.WriteAllText(cache,new JavaScriptSerializer().Serialize(repos));File.WriteAllText(stamp,DateTime.UtcNow.ToString("o"));}catch(Exception){}
  foreach(var p in all.Where(v=>v.Installed!=null||v==Current).OrderByDescending(v=>v.Kind=="Self").ToArray()){
  try{
  if(backgroundBusy&&backgroundCancel.IsCancellationRequested)return true;
