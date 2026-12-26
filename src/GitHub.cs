@@ -12,23 +12,11 @@ using System.Windows.Controls;
 public class Repo {public string name,description,language,pushed_at;public string[] topics;}
 
 partial class Center {
+ // Last good catalog, shown at startup and when GitHub cannot be reached.
  static string cache=Path.Combine(Path.GetDirectoryName(pins),"github.json");
- static string stamp=Path.Combine(Path.GetDirectoryName(pins),"github.stamp");
- // Anonymous API quota is 60/hour per IP and a refresh costs one call per installed app,
- // so update checks are throttled: a successful refresh stamps github.stamp and within
- // CheckEvery the cached catalog is served instead of calling the API again.
- static readonly TimeSpan CheckEvery=TimeSpan.FromHours(6);
- static bool Throttled(){
- try{
- if(!File.Exists(stamp)||!File.Exists(cache))return false;
- var t=DateTime.Parse(File.ReadAllText(stamp).Trim(),System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.RoundtripKind);
- if(DateTime.UtcNow-t>=CheckEvery)return false;
- // A cache written before topics were added (0.9.x) groups every project into
- // Other and leaves the tabs empty; treat it as stale so a fresh catalog is fetched.
- var saved=new JavaScriptSerializer().Deserialize<Repo[]>(File.ReadAllText(cache));
- return saved!=null&&saved.Length>0&&saved[0].topics!=null;
- }catch(Exception){return false;}
- }
+ // Update checks are not throttled: the catalog and release checks go through GitHub's CDN and
+ // release pages, which have no API quota. The rate-limited API (60/hour per IP anonymously) is
+ // only the fallback in LatestRelease, and its ETag conditional requests make repeats free.
  static string authToken;
  static readonly Dictionary<string,string[]> etags=new Dictionary<string,string[]>();
  // A token raises the API quota from 60/hour per IP to 5000/hour per user. Set GH_TOKEN
@@ -81,9 +69,15 @@ partial class Center {
  }
  // Update checks avoid the rate-limited API. The /releases/latest redirect exposes the
  // tag, the expanded_assets page lists the files, and SHA256SUMS.txt (when the release
- // publishes one) provides the digests Packages.Verify enforces. A release without a
- // sums file falls back to one API call per app per check window.
+ // publishes one) provides the digests Packages.Verify enforces. The API is the fallback:
+ // used only when that route fails or the release has no sums file.
  static Latest LatestRelease(string name){
+ Latest viaPages=null;
+ try{viaPages=LatestFromReleasePages(name);}catch(WebException){}catch(IOException){}
+ return viaPages??Fetch<Latest>("repos/Gorstaks/"+name+"/releases/latest");
+ }
+ // Null when the release lists no files or a file has no published digest.
+ static Latest LatestFromReleasePages(string name){
  string tag=null;
  var head=(HttpWebRequest)WebRequest.Create("https://github.com/Gorstaks/"+name+"/releases/latest");
  head.UserAgent="GCenter/0.5";head.Timeout=12000;head.ReadWriteTimeout=12000;head.AllowAutoRedirect=false;
@@ -106,8 +100,7 @@ partial class Center {
  }
  }catch(WebException){}catch(IOException){}
  var latest=new Latest{tag_name=tag,assets=byName.Values.ToArray()};
- if(latest.assets.Length==0||latest.assets.Any(a=>string.IsNullOrEmpty(a.digest)))
- return Fetch<Latest>("repos/Gorstaks/"+name+"/releases/latest");
+ if(latest.assets.Length==0||latest.assets.Any(a=>string.IsNullOrEmpty(a.digest)))return null;
  return latest;
  }
  static void Populate(Repo[] repos,string state){
@@ -148,15 +141,11 @@ partial class Center {
  static async void Scan(){if(backgroundBusy)return;Seed();try{await RefreshCatalog();}finally{Btn("UpdateAll").IsEnabled=true;Btn("Refresh").IsEnabled=true;}}
  static async Task<bool> RefreshCatalog(){
  Btn("UpdateAll").IsEnabled=false;Btn("Refresh").IsEnabled=false;
- if(Throttled()){
- Get<TextBlock>("Stats").Text=all.Count+" projects   /   Cached (update checks limited to every 6 hours)";
- return true;
- }
  Get<TextBlock>("Stats").Text=all.Count+" projects   /   Syncing";
  try{
  var repos=await Task.Run(()=>Download());
  Populate(repos,"GitHub");
- try{Directory.CreateDirectory(Path.GetDirectoryName(cache));File.WriteAllText(cache,new JavaScriptSerializer().Serialize(repos));File.WriteAllText(stamp,DateTime.UtcNow.ToString("o"));}catch(Exception){}
+ try{Directory.CreateDirectory(Path.GetDirectoryName(cache));File.WriteAllText(cache,new JavaScriptSerializer().Serialize(repos));}catch(Exception){}
  foreach(var p in all.Where(v=>v.Installed!=null||v==Current).OrderByDescending(v=>v.Kind=="Self").ToArray()){
  try{
  if(backgroundBusy&&backgroundCancel.IsCancellationRequested)return true;

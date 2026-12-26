@@ -53,7 +53,7 @@ partial class Center {
  Get<TextBlock>("Stats").Text="Checking "+p.Name+"…";
  var latest=p.CheckedRelease;
  if(latest==null||DateTime.UtcNow-p.CheckedAt>TimeSpan.FromMinutes(5)){
- latest=await Task.Run(()=>Fetch<Latest>("repos/Gorstaks/"+p.Name+"/releases/latest"));
+ latest=await Task.Run(()=>LatestRelease(p.Name));
  p.CheckedAt=DateTime.UtcNow;
  }
  p.CheckedRelease=latest;ApplyRelease(p,latest);

@@ -1,4 +1,8 @@
 # Changelog
+## [0.1.7] - 2026-12-26
+### Fixed
+- Refresh missed releases published within 6 hours of the last check. The whole refresh was throttled, including the CDN catalog and the release-page check, which use no API quota. Refresh now always checks; the tray keeps its own 6-hour background schedule.
+- The GitHub API is only the fallback: it is called when the release-page check fails (it used to show "Release unknown") or when a release has no SHA256SUMS.txt. Update All now uses the same release-page check instead of always calling the API.
 ## [0.1.6] - 2026-12-24
 ### Fixed
 - A cache written by 0.9.x (no repository topics) is no longer served by the throttled update check. It grouped every project into Other and left the category tabs empty. The bundled seed catalog now carries topics as well, so offline grouping matches the live catalog.
