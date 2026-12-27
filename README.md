@@ -1,6 +1,10 @@
 # GCenter
 
-[Download GCenter.exe](https://github.com/Gorstaks/GCenter/releases/latest/download/GCenter.exe) for Windows with .NET Framework 4.8. Save the standalone executable to a writable folder. No repository checkout, GitHub token or browser is needed for desktop package management.
+[Download GCenter.exe](https://github.com/Gorstaks/GCenter/releases/latest/download/GCenter.exe) to browse, install and update Gorstaks projects on Windows. The desktop app needs .NET Framework 4.8 and a writable folder. You can browse the cached catalog offline. Downloads need a connection.
+
+**Closing the window can leave GCenter running.** Use the tray menu to review automatic updates or exit. An installer already in progress may still finish. Each package can have different permissions, services and uninstall behavior. Review those before choosing [Update All](#update-all).
+
+[Manage projects](#managing-projects) · [Removal and maintenance](#uninstall-silent-install-and-maintenance)
 
 ## Tray and automatic updates
 
@@ -69,3 +73,9 @@ tests\TestLayout.ps1 checks WPF controls and version logic. tests\TestManaged.ps
 ## Code signing policy
 
 Original project code is available under the [MIT license](LICENSE). Third-party components and artwork retain their own terms. See the [Code signing policy](SIGNING.md) for the proposed signing process, privacy information and removal instructions. No application has been submitted by this workflow. Existing downloads have not been signed through this workflow.
+
+## Legal disclaimer
+
+Installing or updating a package runs third-party software and can change files and settings. Review the publisher, package terms and automatic update preferences before enabling unattended updates.
+
+This project is provided as is. To the extent permitted by law, the authors and contributors disclaim warranties and liability for harm arising from its use. This notice does not change any applicable license or limit rights that the law protects.
