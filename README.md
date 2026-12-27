@@ -6,6 +6,20 @@
 
 [Manage projects](#managing-projects) · [Removal and maintenance](#uninstall-silent-install-and-maintenance)
 
+## Install
+
+Download the latest version from [GitHub Releases](https://github.com/Gorstaks/GCenter/releases/latest), or install it with a package manager.
+
+```powershell
+# Scoop
+scoop bucket add gorstaks https://github.com/Gorstaks/scoop-bucket
+scoop install gorstaks/gcenter
+```
+
+For a Scoop copy, leave GCenter automatic updates off and update through Scoop.
+
+Update with `scoop update gorstaks/gcenter`.
+
 ## Tray and automatic updates
 
 Close or minimize GCenter to keep it in the Windows notification area. Double-click the icon to reopen it. Right-click for **Check for updates now**, **Automatic updates**, **Last automatic check**, or **Exit**. Launch with the --tray argument to start with the window hidden. Right-click the hedgehog tray icon and check **Start with Windows** to open GCenter in the tray at sign-in. This creates a GCenter shortcut in your Windows Startup folder pointing to the current executable with --tray. Uncheck the option to remove it. Choose a stable location for the executable first.
