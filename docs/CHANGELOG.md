@@ -1,4 +1,7 @@
 # Changelog
+## [0.1.8] - 2026-12-30
+### Fixed
+- GCenter now uses Windows TLS defaults for GitHub requests. This fixes secure channel errors during refresh, downloads and installation without requiring GCenter.exe.config.
 ## [0.1.7] - 2026-12-26
 ### Fixed
 - Refresh missed releases published within 6 hours of the last check. The whole refresh was throttled, including the CDN catalog and the release-page check, which use no API quota. Refresh now always checks; the tray keeps its own 6-hour background schedule.

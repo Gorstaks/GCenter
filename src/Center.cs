@@ -8,8 +8,9 @@ using System.Diagnostics;
 using System.Collections.Generic;
 using System.Windows.Markup;
 using System.Reflection;
+[assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly:AssemblyProduct("GCenter")]
-[assembly:AssemblyVersion("0.1.7.0")]
+[assembly:AssemblyVersion("0.1.8.0")]
 public class Project { public Latest CheckedRelease; public DateTime CheckedAt;
  public string Bundled,Name,Dir,Group,Release,Target,Action,Installed,Package,App,Status,Language,Date,Kind,Location,Tool,Uninstall;
  public string[] Topics;
@@ -100,7 +101,9 @@ partial class Center {
  });
  return 0;
  }
- if(args.Contains("--test")){if(!TestQueue())return 6;
+ if(args.Contains("--test")){
+ if(System.Net.ServicePointManager.SecurityProtocol!=System.Net.SecurityProtocolType.SystemDefault)return 7;
+ if(!TestQueue())return 6;
  if(ReleaseVersions.Decision("1.2","1.2.0")!="Current"||ReleaseVersions.Decision("1.9","1.10")!="Update"||ReleaseVersions.Decision("2.0","1.9")!="Newer installed"||ReleaseVersions.Decision("unknown","1.1")!="Review")return 4; w.Show(); Monitor(); w.Measure(new Size(1080,720));w.Arrange(new Rect(0,0,1080,720));
  search.Text="benchmark";if(list.Items.Count!=1||Current.Name!="Benchmark")return 2;
  if(string.IsNullOrWhiteSpace(Current.Doc)||!Get<TextBox>("Preview").Text.StartsWith(Current.Doc)||Current.Bundled==null||!Get<TextBlock>("VersionLabel").Text.Contains(Current.Bundled))return 7;
