@@ -9,6 +9,11 @@ $results=foreach($repo in $response.data.user.repositories.nodes){
  $r.assets=@($repo.latestRelease.releaseAssets.nodes | ForEach-Object {[Asset]@{name=$_.name;digest=$_.digest;size=$_.size;browser_download_url=$_.downloadUrl}})
  if($repo.name -eq 'GorstakOS'){continue}
  $asset=[Managed]::Pick($repo.name,$r)
+ if($repo.name -eq 'news-portal' -and $r.assets.Count -gt 0 -and
+    !($r.assets | Where-Object { $_.name -notmatch '^articles-\d{4}-\d{2}\.jsonl\.gz$' })){
+   if($asset){throw 'Article archives must not be selected for installation'}
+   continue
+ }
  if(!$asset){throw "No match for $($repo.name)"}
  [Managed]::Kind($repo.name)
 }
