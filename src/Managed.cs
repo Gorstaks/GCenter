@@ -34,9 +34,18 @@ public static class Managed {
  if(kind=="Image")return null;
  if(kind!="Package")return files.FirstOrDefault(a=>a.name==name+".exe");
  string v=latest.tag_name.TrimStart('v','V');
- return files.FirstOrDefault(a=>string.Equals(a.name,name+".zip",StringComparison.OrdinalIgnoreCase)||
+ return files.FirstOrDefault(a=>a.commit!=null||string.Equals(a.name,name+".zip",StringComparison.OrdinalIgnoreCase)||
  string.Equals(a.name,name+"-"+v+".zip",StringComparison.OrdinalIgnoreCase)||
  (name=="AutoHotkey"&&a.name=="MuteDiscord.ahk")||(name=="Infinity"&&a.name=="Infinity.BS"));
+ }
+ // Moves the contents of a folder's only subfolder up one level and removes it.
+ public static void Unwrap(string folder){
+ var dirs=Directory.GetDirectories(folder);
+ if(dirs.Length!=1||Directory.GetFiles(folder).Length!=0)return;
+ var inner=dirs[0];
+ foreach(var d in Directory.GetDirectories(inner))Directory.Move(d,Path.Combine(folder,Path.GetFileName(d)));
+ foreach(var f in Directory.GetFiles(inner))File.Move(f,Path.Combine(folder,Path.GetFileName(f)));
+ Directory.Delete(inner);
  }
  public static void Extract(string archive,string folder,Action<string> mark){
  string root=Path.GetFullPath(folder)+Path.DirectorySeparatorChar;
@@ -51,6 +60,12 @@ public static class Managed {
  if(entry.Name.Length==0){Directory.CreateDirectory(target);continue;}
  if(entry.Length>remaining)throw new InvalidDataException("Package exceeds 2 GB.");
  Directory.CreateDirectory(Path.GetDirectoryName(target));
+ // Git allows names that differ only by letter case; Windows does not. Skip such a twin
+ // when its content is identical, and refuse the archive when it differs. Never overwrite.
+ if(File.Exists(target)){
+ if(SameContent(target,entry))continue;
+ throw new InvalidDataException("Archive has different files whose names differ only by letter case: "+entry.FullName);
+ }
  using(var input=entry.Open())
  using(var output=new FileStream(target,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
  var buf=new byte[81920];int n;
@@ -62,6 +77,21 @@ public static class Managed {
  }
  mark(target);
  }}
+ }
+ static bool SameContent(string path,ZipArchiveEntry entry){
+ using(var a=File.OpenRead(path)){
+ if(a.Length!=entry.Length)return false;
+ using(var b=entry.Open()){
+ var x=new byte[81920];var y=new byte[81920];int n;
+ while((n=a.Read(x,0,x.Length))>0){
+ int got=0,m;
+ while(got<n&&(m=b.Read(y,got,n-got))>0)got+=m;
+ if(got!=n)return false;
+ for(int i=0;i<n;i++)if(x[i]!=y[i])return false;
+ }
+ return b.Read(y,0,1)==0;
+ }
+ }
  }
  public static string Base(string name){
  return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GCenter","Apps",name);

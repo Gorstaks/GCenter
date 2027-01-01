@@ -76,6 +76,8 @@ partial class Center {
  cancel.ThrowIfCancellationRequested();
  Mark(file,asset);
  }));
+ // Source archives wrap everything in <repo>-<commit>/; install the contents directly.
+ if(asset.commit!=null)Managed.Unwrap(folder);
  }else{
  var main=Path.Combine(folder,asset.name);
  File.Move(path,main);

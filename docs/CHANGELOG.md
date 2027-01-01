@@ -1,4 +1,11 @@
 # Changelog
+## [0.1.9] - 2027-01-02
+### Changed
+- Script and package projects no longer publish GitHub releases. GCenter installs them from the GitHub source archive of the latest commit. The archive is pinned to that commit, and every file must match the git blob ID GitHub reports for it. The file set must match the commit exactly. The installed version is the commit time (yyyy.M.d.HHmm UTC), so packages installed from the old 0.0.x releases show as updates.
+- Source checks use two GitHub API calls per project: the latest commit and its file list. ETag conditional requests make repeat checks free. Set `GH_TOKEN` for a higher quota.
+- Projects without an installable release that are not packages are listed with "No release" and no install or update action. tools\UpdateTags.ps1 marks own repositories without a release as `source` and treats news-portal's article archives as data.
+### Fixed
+- Archives containing two files whose names differ only by letter case (allowed by git, not by Windows) failed to extract. Identical twins are now skipped. Twins with different content are refused.
 ## [0.1.8] - 2026-12-30
 ### Fixed
 - GCenter now uses Windows TLS defaults for GitHub requests. This fixes secure channel errors during refresh, downloads and installation without requiring GCenter.exe.config.

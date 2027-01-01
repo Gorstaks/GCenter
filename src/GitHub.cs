@@ -10,6 +10,11 @@ using System.Threading.Tasks;
 using System.Windows.Controls;
 
 public class Repo {public string name,description,language,pushed_at;public string[] topics;}
+public class SourceCommit {public string sha;public SourceCommitInfo commit;}
+public class SourceCommitInfo {public SourcePerson committer;}
+public class SourcePerson {public string date;}
+public class SourceTree {public bool truncated;public SourceTreeEntry[] tree;}
+public class SourceTreeEntry {public string path,type,sha;}
 
 partial class Center {
  // Last good catalog, shown at startup and when GitHub cannot be reached.
@@ -71,6 +76,24 @@ partial class Center {
  // tag, the expanded_assets page lists the files, and SHA256SUMS.txt (when the release
  // publishes one) provides the digests Packages.Verify enforces. The API is the fallback:
  // used only when that route fails or the release has no sums file.
+ // tags.json marks repositories without a release as "source": package projects among them
+ // install from the GitHub source archive of the latest commit instead of a release asset.
+ static bool FromSource(Project p){return p.Bundled=="source"&&p.Kind=="Package";}
+ static bool Offered(Project p){return p.Kind=="Self"||(p.Bundled!=null&&(p.Bundled!="source"||p.Kind=="Package"));}
+ static Latest Check(Project p){return FromSource(p)?SourceRelease(p.Name):LatestRelease(p.Name);}
+ // The version is the commit time (yyyy.M.d.HHmm, UTC) so later commits compare as updates
+ // and replace package versions installed from the former 0.0.x releases.
+ static Latest SourceRelease(string name){
+ var c=Fetch<SourceCommit>("repos/Gorstaks/"+name+"/commits/HEAD");
+ if(c==null||c.sha==null||!Regex.IsMatch(c.sha,@"\A[a-f0-9]{40}\z")||c.commit==null||c.commit.committer==null)throw new IOException("No source commit for "+name);
+ var t=Fetch<SourceTree>("repos/Gorstaks/"+name+"/git/trees/"+c.sha+"?recursive=1");
+ if(t==null||t.tree==null||t.truncated)throw new IOException("Source file list unavailable for "+name);
+ var blobs=new Dictionary<string,string>(StringComparer.Ordinal);
+ foreach(var e in t.tree)if(e.type=="blob")blobs[e.path]=e.sha;
+ var when=DateTime.Parse(c.commit.committer.date,System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.AdjustToUniversal);
+ return new Latest{tag_name=when.ToString("yyyy.M.d.",System.Globalization.CultureInfo.InvariantCulture)+(when.Hour*100+when.Minute),
+ assets=new[]{new Asset{name=name+"-"+c.sha.Substring(0,7)+".zip",browser_download_url="https://codeload.github.com/Gorstaks/"+name+"/zip/"+c.sha,commit=c.sha,blobs=blobs}}};
+ }
  static Latest LatestRelease(string name){
  Latest viaPages=null;
  try{viaPages=LatestFromReleasePages(name);}catch(WebException){}catch(IOException){}
@@ -122,11 +145,12 @@ partial class Center {
  tags.TryGetValue(p.Name,out p.Bundled);
  p.Release=p.Dir+"/releases";
  LocalVersion(p);
- if(p.Kind!="Image"&&p.Kind!="Self"&&p.Installed==null){
- if(tags.ContainsKey(p.Name)){
+ // Projects missing from the release snapshot (tags.json), and non-package projects
+ // without a release, are listed for reference with no install or update action.
+ if(p.Kind!="Image"&&!Offered(p)){p.Status="No release";p.Action=null;}
+ else if(p.Kind!="Image"&&p.Kind!="Self"&&p.Installed==null){
  p.Status="Available";
  p.Action=p.Kind=="System tool"||p.Kind=="Package"?"Install package":"Install";
- }else{p.Status="No bundled release";p.Action="Check release";}
  }
  all.Add(p);
  }
@@ -146,10 +170,10 @@ partial class Center {
  var repos=await Task.Run(()=>Download());
  Populate(repos,"GitHub");
  try{Directory.CreateDirectory(Path.GetDirectoryName(cache));File.WriteAllText(cache,new JavaScriptSerializer().Serialize(repos));}catch(Exception){}
- foreach(var p in all.Where(v=>v.Installed!=null||v==Current).OrderByDescending(v=>v.Kind=="Self").ToArray()){
+ foreach(var p in all.Where(v=>(v.Installed!=null||v==Current)&&Offered(v)).OrderByDescending(v=>v.Kind=="Self").ToArray()){
  try{
  if(backgroundBusy&&backgroundCancel.IsCancellationRequested)return true;
- var latest=await Task.Run(()=>LatestRelease(p.Name));
+ var latest=await Task.Run(()=>Check(p));
  p.CheckedRelease=latest;p.CheckedAt=DateTime.UtcNow;ApplyRelease(p,latest);
  }catch(Exception){if(p.Kind!="Image"){p.Status="Release unknown";p.Action="Retry check";}}
  }

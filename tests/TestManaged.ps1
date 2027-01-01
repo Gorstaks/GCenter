@@ -46,5 +46,36 @@ $zip=[IO.Compression.ZipFile]::Open($evil,'Create')
 $null=$zip.CreateEntry('../escape.txt')
 $zip.Dispose()
 try{[Managed]::Extract($evil,$folder.FullName,{});throw 'Traversal accepted'}catch{if($_.Exception.Message -notmatch 'Unsafe archive entry'){throw}}
+# Names that differ only by case: identical twins are skipped, different ones are refused.
+foreach($case in @(@{b='same';ok=$true},@{b='other';ok=$false})){
+ $twin=Join-Path $root ([guid]::NewGuid().ToString('N')+'.zip')
+ $z=[IO.Compression.ZipFile]::Open($twin,'Create')
+ foreach($pair in @(@('x/a.txt','same'),@('x/A.txt',$case.b))){$w=New-Object IO.StreamWriter($z.CreateEntry($pair[0]).Open());$w.Write($pair[1]);$w.Dispose()}
+ $z.Dispose()
+ $dest=New-Item -ItemType Directory -Path (Join-Path $root ([guid]::NewGuid().ToString('N')))
+ $failed=$false;try{[Managed]::Extract($twin,$dest.FullName,{})}catch{if($_.Exception.Message -notmatch 'letter case'){throw};$failed=$true}
+ if($failed -eq $case.ok){throw "Case twin handling failed ($($case.b))"}
+}
+# Source archives: every file must match the commit's git blob IDs ("hi`n" is 45b983be...).
+$commit='0123456789abcdef0123456789abcdef01234567'
+function New-SourceZip($path,$files){
+ $z=[IO.Compression.ZipFile]::Open($path,'Create')
+ foreach($k in $files.Keys){$w=New-Object IO.StreamWriter($z.CreateEntry("Demo-$commit/$k").Open());$w.Write($files[$k]);$w.Dispose()}
+ $z.Dispose()
+}
+function New-SourceAsset{[Asset]@{name='Demo-0123456.zip';browser_download_url="https://codeload.github.com/Gorstaks/Demo/zip/$commit";commit=$commit;blobs=[Collections.Generic.Dictionary[string,string]]::new()}}
+$src=New-SourceAsset; $src.blobs['docs/a.txt']='45b983be36b73c0788dc9cbcb76cbb80fc7bb057'
+if(!$src.Valid('Demo') -or $src.Valid('Other')){throw 'Source asset validation failed'}
+$good=Join-Path $root 'good.zip'; New-SourceZip $good @{'docs/a.txt'="hi`n"}
+[Packages]::Verify($good,$src)
+$srcFolder=New-Item -ItemType Directory -Path (Join-Path $root 'source')
+[Managed]::Extract($good,$srcFolder.FullName,{}); [Managed]::Unwrap($srcFolder.FullName)
+if(!(Test-Path (Join-Path $srcFolder.FullName 'docs\a.txt'))){throw 'Source archive not unwrapped'}
+foreach($case in @(@{f=@{'docs/a.txt'="hi!`n"};m='does not match'},@{f=@{'docs/a.txt'="hi`n";'extra.txt'='x'};m='not in the commit'},@{f=@{'docs/b.txt'="hi`n"};m='not in the commit'})){
+ $bad=Join-Path $root ([guid]::NewGuid().ToString('N')+'.zip'); New-SourceZip $bad $case.f
+ try{[Packages]::Verify($bad,$src);throw 'Bad source archive accepted'}catch{if($_.Exception.InnerException.Message -notmatch $case.m -and $_.Exception.Message -notmatch $case.m){throw}}
+}
+$src.blobs['docs/missing.txt']='45b983be36b73c0788dc9cbcb76cbb80fc7bb057'
+try{[Packages]::Verify($good,$src);throw 'Incomplete source archive accepted'}catch{if($_.Exception.Message -notmatch 'missing files'){throw}}
 if($root.Parent.FullName -eq [IO.Path]::GetTempPath().TrimEnd('\') -and $root.Name -match '^[a-f0-9]{32}$'){Remove-Item -LiteralPath $root.FullName -Recurse -Force}
 'Managed installation, update, traversal rejection, replacement and rollback passed.'

@@ -78,7 +78,8 @@ Use **Install**, **Install package**, or **Update** for the selected project. **
 | Guardian, NanoAV, PasswordRotator, ScriptKiddieShield, Sentinel, SentinelTwo | Installs a managed copy. Run setup separately to apply system changes. These tools can affect account access, networking, services and policies. Read each project's instructions, including any required uninstall steps, before confirming. |
 | ZIP archives and single-file packages | Extracts or stores files and tracks the active version. Open files to use them. Hrvatski also offers Run setup. Script collections, extensions, templates and deployment bundles require their own configuration. |
 | GorstakOS | Download only. GCenter does not flash drives or install an operating system. |
-| No published release | Browsable until the project publishes a supported asset. |
+| Script and package projects without a release | **Install package** downloads the GitHub source archive of the latest commit. Every file must match the commit's git blob IDs before it is installed. The version is the commit time. |
+| Other projects without a release | Listed with "No release" and no install action. |
 
 Managed versions refer to the files installed by GCenter. They do not prove a system service or configuration has been updated. Existing unmanaged portable copies are separate. Old package folders remain available. Changes inside an old folder are not migrated automatically.
 

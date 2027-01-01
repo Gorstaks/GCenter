@@ -43,6 +43,7 @@ partial class Center {
  foreach(var p in candidates){
  p.Installed=p.App=p.Tool=p.Location=p.Package=p.Uninstall=null;
  LocalVersion(p);
+ if(!Offered(p)){p.Status="No release";p.Action=null;continue;}
  if(p.Installed==null){
  if(p.Status=="Release unknown"&&p.Action!="Check release"){
  p.Status="Available";p.Action=p.Kind=="System tool"||p.Kind=="Package"?"Install package":"Install";
@@ -53,7 +54,7 @@ partial class Center {
  Get<TextBlock>("Stats").Text="Checking "+p.Name+"…";
  var latest=p.CheckedRelease;
  if(latest==null||DateTime.UtcNow-p.CheckedAt>TimeSpan.FromMinutes(5)){
- latest=await Task.Run(()=>LatestRelease(p.Name));
+ latest=await Task.Run(()=>Check(p));
  p.CheckedAt=DateTime.UtcNow;
  }
  p.CheckedRelease=latest;ApplyRelease(p,latest);

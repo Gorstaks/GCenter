@@ -10,13 +10,13 @@ using System.Windows.Markup;
 using System.Reflection;
 [assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly:AssemblyProduct("GCenter")]
-[assembly:AssemblyVersion("0.1.8.0")]
+[assembly:AssemblyVersion("0.1.9.0")]
 public class Project { public Latest CheckedRelease; public DateTime CheckedAt;
  public string Bundled,Name,Dir,Group,Release,Target,Action,Installed,Package,App,Status,Language,Date,Kind,Location,Tool,Uninstall;
  public string[] Topics;
  public string Doc {get;set;}
  public string Title {get{return Name;}}
- public string Info {get{return (Installed==null?(Status??Action??Group):"Installed "+Installed+(Status=="Update"?" · Update":""))+(Package!=null?" · GitHub "+Package:Bundled!=null?" · Bundled "+Bundled:" · "+Language);}}
+ public string Info {get{return (Installed==null?(Status??Action??Group):"Installed "+Installed+(Status=="Update"?" · Update":""))+(Package!=null?" · GitHub "+Package:Bundled=="source"?" · Source":Bundled!=null?" · Bundled "+Bundled:" · "+Language);}}
 }
 partial class Center {
  static Window w;

@@ -67,7 +67,7 @@ partial class Center {
  stop.Click+=(s,e)=>cancel.Cancel();
  if(!unattended)dialog.Show();
  try{
- var latest=checkedRelease??await Task.Run(()=>LatestRelease(p.Name));
+ var latest=checkedRelease??await Task.Run(()=>Check(p));
  cancel.Token.ThrowIfCancellationRequested();
  if(unattended&&(!AutoEligible(p)||!automatic))return "Skipped";
  var asset=setup?Managed.Pick(p.Name,latest):Choose(dialog,latest,p.Name);
