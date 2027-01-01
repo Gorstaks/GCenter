@@ -8,17 +8,38 @@
 
 ## Install
 
-Download the latest version from [GitHub Releases](https://github.com/Gorstaks/GCenter/releases/latest), or install it with a package manager.
+Download the latest version from [GitHub Releases](https://github.com/Gorstaks/GCenter/releases/latest).
+
+Choose one installation method in PowerShell. Add the Gorstaks bucket once per Windows account, then run the install command.
+
+**WinGet**
 
 ```powershell
-# Scoop
+winget install --id Gorstaks.GCenter --exact --source winget
+```
+
+**Scoop**
+
+```powershell
 scoop bucket add gorstaks https://github.com/Gorstaks/scoop-bucket
 scoop install gorstaks/gcenter
 ```
 
-For a Scoop copy, leave GCenter automatic updates off and update through Scoop.
+**Chocolatey** (administrator PowerShell)
 
-Update with `scoop update gorstaks/gcenter`.
+```powershell
+choco install gorstaks-gcenter
+```
+
+Chocolatey currently lists 0.9.3. Its version number differs from the GitHub release series. Check [GitHub Releases](https://github.com/Gorstaks/GCenter/releases/latest) for the current build.
+
+Use the same manager for updates.
+
+- `winget upgrade --id Gorstaks.GCenter --exact --source winget`
+- `scoop update gorstaks/gcenter`
+- `choco upgrade gorstaks-gcenter`
+
+For a Scoop copy, leave GCenter automatic updates off and update through Scoop.
 
 ## Tray and automatic updates
 
