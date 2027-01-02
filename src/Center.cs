@@ -10,7 +10,7 @@ using System.Windows.Markup;
 using System.Reflection;
 [assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly:AssemblyProduct("GCenter")]
-[assembly:AssemblyVersion("0.1.10.0")]
+[assembly:AssemblyVersion("0.2.0.0")]
 public class Project { public Latest CheckedRelease; public DateTime CheckedAt;
  public string Bundled,Name,Dir,Group,Release,Target,Action,Installed,Package,App,Status,Language,Date,Kind,Location,Tool,Uninstall;
  public string[] Topics;

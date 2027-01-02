@@ -1,5 +1,5 @@
 # Changelog
-## [0.1.10] - 2027-01-02
+## [0.2.0] - 2027-01-02
 ### Changed
 - TrimKit is now a portable .NET Framework 4.8 app with releases (0.0.2). GCenter offers it for install and update instead of listing it as source only.
 ### Fixed
