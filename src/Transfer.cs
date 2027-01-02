@@ -21,7 +21,16 @@ interface IAttachmentExecute {
  void Save();
 }
 partial class Center {
+ // Attachment Services is apartment-threaded and IAttachmentExecute has no proxy, so it only
+ // works on an STA thread. ZIP extraction runs on the thread pool (MTA); hop to an STA there.
  static void Mark(string path,Asset asset){
+ if(Thread.CurrentThread.GetApartmentState()==ApartmentState.STA){MarkSta(path,asset);return;}
+ Exception error=null;
+ var t=new Thread(()=>{try{MarkSta(path,asset);}catch(Exception e){error=e;}}){IsBackground=true};
+ t.SetApartmentState(ApartmentState.STA);t.Start();t.Join();
+ if(error!=null)throw new IOException("Could not mark "+Path.GetFileName(path)+" as downloaded: "+error.Message,error);
+ }
+ static void MarkSta(string path,Asset asset){
  try{
  var checker=(IAttachmentExecute)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("4125dd96-e03a-4103-8f70-e0597d803b9c")));
  try{checker.SetLocalPath(path);checker.SetSource(asset.browser_download_url);checker.Save();}
