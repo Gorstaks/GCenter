@@ -9,7 +9,7 @@
     "DriversGet":  "v0.1.2",
     "FTTS":  "v0.0.1",
     "GBrowser":  "v0.6.1",
-    "GCenter":  "v0.1.8",
+    "GCenter":  "v0.1.9",
     "GGuard":  "0.0.2",
     "GIDE":  "v1.1.5",
     "Gnyida":  "v4.6.3",
@@ -46,6 +46,6 @@
     "ScriptKiddieShield":  "v0.0.4",
     "Sentinel":  "v0.0.2",
     "SentinelTwo":  "v0.0.2",
-    "TrimKit":  "source",
+    "TrimKit":  "v0.0.2",
     "Troll":  "source"
 }

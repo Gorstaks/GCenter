@@ -1,4 +1,7 @@
 # Changelog
+## [0.1.10] - 2027-01-02
+### Changed
+- TrimKit is now a portable .NET Framework 4.8 app with releases (0.0.2). GCenter offers it for install and update instead of listing it as source only.
 ## [0.1.9] - 2027-01-02
 ### Changed
 - Script and package projects no longer publish GitHub releases. GCenter installs them from the GitHub source archive of the latest commit. The archive is pinned to that commit, and every file must match the git blob ID GitHub reports for it. The file set must match the commit exactly. The installed version is the commit time (yyyy.M.d.HHmm UTC), so packages installed from the old 0.0.x releases show as updates.
